@@ -125,6 +125,12 @@ textarea.in{min-height:70px;resize:vertical}
 .toast{position:fixed;top:calc(12px + var(--st));left:50%;transform:translateX(-50%);background:#22223a;border:1px solid var(--line);padding:10px 16px;border-radius:14px;z-index:99;font-size:14px;box-shadow:0 10px 30px #0008;display:none;max-width:90%}
 .hint{font-size:12px;color:var(--mut);line-height:1.8}
 .sep{height:1px;background:var(--line);margin:14px 0}
+.sw{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px;cursor:pointer}
+.sw .tg{width:50px;height:30px;border-radius:99px;background:var(--card2);border:1px solid var(--line);position:relative;flex:none;transition:.2s}
+.sw .tg:after{content:"";position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;background:#888;transition:.2s}
+.sw.on .tg{background:var(--grad);border-color:transparent}.sw.on .tg:after{right:23px;background:#fff}
+.qa{display:flex;gap:6px;margin-top:10px}.qa button{flex:1;border:1px solid var(--line);background:var(--card2);border-radius:10px;padding:8px 4px;font-size:12.5px;cursor:pointer}
+.qa button.done{background:#22c55e22;border-color:#22c55e55;color:#86efac}
 .note{background:var(--card2);border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.8;white-space:pre-wrap}
 </style>
 </head>
@@ -145,7 +151,7 @@ textarea.in{min-height:70px;resize:vertical}
   <section class="view" id="v-income"></section>
 </main>
 
-<button class="fab" onclick="editProject()" aria-label="پروژه جدید">+</button>
+<button class="fab" onclick="editProject(null,VIEW==='projects'&&projPanel==='oneoff')" aria-label="پروژه جدید">+</button>
 
 <nav>
   <button class="on" data-v="dash" onclick="go('dash')"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>داشبورد</button>
@@ -210,7 +216,9 @@ function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.projec
 function save(){localStorage.setItem(KEY,JSON.stringify(DB));render()}
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
 
-const CATS={monthly:{t:'قراردادی ماهیانه',c:'pur',col:'#a78bfa'},single:{t:'تک‌پروژه',c:'info',col:'#38bdf8'},personal:{t:'شخصی',c:'ok',col:'#4ade80'}};
+const CATS={monthly:{t:'قراردادی ماهیانه',c:'pur',col:'#a78bfa'},single:{t:'تک‌پروژه',c:'info',col:'#38bdf8'},personal:{t:'شخصی',c:'ok',col:'#4ade80'},oneoff:{t:'تک‌کار',c:'warn',col:'#fbbf24'}};
+const catKey=p=>p.oneOff?'oneoff':p.category;
+const catOf=p=>CATS[catKey(p)];
 const STATUS={active:{t:'در حال انجام',c:'info'},paused:{t:'متوقف',c:''},done:{t:'تموم‌شده',c:'ok'}};
 const TYPES=['ریلز جلوی دوربین','موشن گرافیک','انیمیشن','ویدیو تبلیغاتی','موزیک ویدیو','تیزر','پوشش نمایشگاه','مصاحبه','استوری','عکاسی محصول','ویدیو هوش مصنوعی','پادکست'];
 const METHOD={cash:'نقدی / کارت‌به‌کارت',cheque:'چک'};
@@ -270,7 +278,7 @@ function renderDash(){
   const overdue=pays.filter(x=>x.due&&daysUntil(x.due)<0&&x.status!=='received');
   const soon=pays.filter(x=>x.due&&daysUntil(x.due)>=0&&daysUntil(x.due)<=7);
   const cheques=pays.filter(x=>x.status==='received');
-  const undated=pays.filter(x=>!x.due);
+  const undated=pays.filter(x=>!x.due&&!x.p.oneOff);
   const unscheduled=DB.projects.reduce((a,p)=>a+(p.category!=='monthly'?Math.max(0,(p.total||0)-pScheduled(p)):0),0);
   const dRem=DB.projects.filter(p=>p.status==='active').reduce((a,p)=>a+dTotal(p)-dDone(p),0);
   const mk=jKey(todayIso());
@@ -289,12 +297,15 @@ function renderDash(){
   if(overdue.length||soon.length){h+=`<h2>هشدارها</h2>`;
     overdue.forEach(x=>h+=`<div class="alert bad" onclick="showProject('${x.p.id}')"><span>⏰</span><div class="grow" style="flex:1"><b>${esc(x.p.title)}</b><div class="mut">${esc(x.label||'پرداخت')} · ${rel(x.due)}</div></div><span class="amt">${sep(x.amount)}</span></div>`);
     soon.forEach(x=>h+=`<div class="alert warn" onclick="showProject('${x.p.id}')"><span>${x.method==='cheque'?'🧾':'💰'}</span><div style="flex:1"><b>${esc(x.p.title)}</b><div class="mut">${esc(x.label||'پرداخت')} · ${rel(x.due)} · ${fmtDate(x.due)}</div></div><span class="amt">${sep(x.amount)}</span></div>`);}
-  if(pr.length){h+=`<h2>اولویت کارها <span class="mut">کدوم رو اول برسونی</span></h2><div class="card" style="padding:4px 14px">`;
-    pr.slice(0,6).forEach((x,i)=>{const L=LV[x.r.lvl];h+=`<div class="prio" onclick="showProject('${x.p.id}')"><div class="rank" style="background:${L.col}22;color:${L.col}">${fa(i+1)}</div><div style="flex:1;min-width:0"><div class="row"><b class="t">${esc(x.p.title)}</b><span class="tag ${L.c}">${L.t}</span></div><div class="mut" style="margin-top:3px;line-height:1.7">${x.r.reasons.map(esc).join(' · ')}</div>${dTotal(x.p)?`<div class="bar dark" style="margin-top:7px;height:5px"><i style="width:${dDone(x.p)/dTotal(x.p)*100}%"></i></div>`:''}</div></div>`});
+  const ones=DB.projects.filter(p=>p.oneOff&&p.status!=='done');
+  if(ones.length){h+=`<h2>⚡ تک‌کارها <button class="link" onclick="projPanel='oneoff';go('projects')">همه ←</button></h2>`;ones.sort((a,b)=>(priority(b)?.score||0)-(priority(a)?.score||0)).slice(0,4).forEach(p=>h+=oneCard(p))}
+  const prL=pr.filter(x=>!x.p.oneOff);
+  if(prL.length){h+=`<h2>📁 اولویت پروژه‌ها <span class="mut">کدوم رو اول برسونی</span></h2><div class="card" style="padding:4px 14px">`;
+    prL.slice(0,6).forEach((x,i)=>{const L=LV[x.r.lvl];h+=`<div class="prio" onclick="showProject('${x.p.id}')"><div class="rank" style="background:${L.col}22;color:${L.col}">${fa(i+1)}</div><div style="flex:1;min-width:0"><div class="row"><b class="t">${esc(x.p.title)}</b><span class="tag ${L.c}">${L.t}</span></div><div class="mut" style="margin-top:3px;line-height:1.7">${x.r.reasons.map(esc).join(' · ')}</div>${dTotal(x.p)?`<div class="bar dark" style="margin-top:7px;height:5px"><i style="width:${dDone(x.p)/dTotal(x.p)*100}%"></i></div>`:''}</div></div>`});
     h+=`</div>`}
-  if(undated.length||unscheduled>0){h+=`<h2>طلب‌های بدون تاریخ</h2><div class="card" style="padding:4px 14px">`;
+  if(undated.length||DB.projects.some(p=>!p.oneOff&&p.category!=='monthly'&&(p.total||0)>pScheduled(p))){h+=`<h2>طلب‌های بدون تاریخ</h2><div class="card" style="padding:4px 14px">`;
     undated.forEach(x=>h+=`<div class="item" onclick="showProject('${x.p.id}')"><div class="grow"><div class="t">${esc(x.p.title)}</div><div class="mut">${esc(x.label||'پرداخت')} · هر وقت داد</div></div><span class="amt">${sep(x.amount)}</span></div>`);
-    DB.projects.filter(p=>p.category!=='monthly'&&(p.total||0)>pScheduled(p)).forEach(p=>h+=`<div class="item" onclick="showProject('${p.id}')"><div class="grow"><div class="t">${esc(p.title)}</div><div class="mut">مبلغِ هنوز برنامه‌ریزی‌نشده</div></div><span class="amt">${sep(p.total-pScheduled(p))}</span></div>`);
+    DB.projects.filter(p=>!p.oneOff&&p.category!=='monthly'&&(p.total||0)>pScheduled(p)).forEach(p=>h+=`<div class="item" onclick="showProject('${p.id}')"><div class="grow"><div class="t">${esc(p.title)}</div><div class="mut">مبلغِ هنوز برنامه‌ریزی‌نشده</div></div><span class="amt">${sep(p.total-pScheduled(p))}</span></div>`);
     h+=`</div>`}
   const up=pays.filter(x=>x.due&&daysUntil(x.due)>7&&daysUntil(x.due)<=45).sort((a,b)=>a.due<b.due?-1:1);
   if(up.length){h+=`<h2>سررسیدهای پیش‌رو <span class="mut">۴۵ روز آینده</span></h2><div class="card" style="padding:4px 14px">`;
@@ -304,15 +315,22 @@ function renderDash(){
 }
 
 /* ================= projects ================= */
-let projFilter='all',projStatus='open';
+let projFilter='all',projStatus='open',projPanel='projects';
 function renderProjects(){
-  let list=DB.projects.filter(p=>projFilter==='all'||p.category===projFilter);
+  const one=projPanel==='oneoff';
+  let list=DB.projects.filter(p=>one?p.oneOff:!p.oneOff&&(projFilter==='all'||p.category===projFilter));
   list=list.filter(p=>projStatus==='open'?p.status!=='done':p.status==='done');
   list.sort((a,b)=>(priority(b)?.score||0)-(priority(a)?.score||0));
-  let h=`<div class="seg">${[['all','همه'],['monthly','ماهیانه'],['single','تک‌پروژه'],['personal','شخصی']].map(([k,t])=>`<button class="${projFilter===k?'on':''}" onclick="projFilter='${k}';render()">${t}</button>`).join('')}</div>
+  const nOne=DB.projects.filter(p=>p.oneOff&&p.status!=='done').length,nPro=DB.projects.filter(p=>!p.oneOff&&p.status!=='done').length;
+  let h=`<div class="seg" style="padding:5px"><button class="${!one?'on':''}" onclick="projPanel='projects';render()" style="padding:11px">📁 پروژه‌ها <small class="mut">${fa(nPro)}</small></button><button class="${one?'on':''}" onclick="projPanel='oneoff';render()" style="padding:11px">⚡ تک‌کارها <small class="mut">${fa(nOne)}</small></button></div>`;
+  if(!one)h+=`<div class="seg">${[['all','همه'],['monthly','ماهیانه'],['single','تک‌پروژه'],['personal','شخصی']].map(([k,t])=>`<button class="${projFilter===k?'on':''}" onclick="projFilter='${k}';render()">${t}</button>`).join('')}</div>`;
+  else{const act=DB.projects.filter(p=>p.oneOff),rem=act.reduce((a,p)=>a+pTotal(p)-pPaid(p),0),mk=jKey(todayIso()),inc=allPayments().filter(x=>x.p.oneOff&&isPaid(x)&&x.paidDate&&jKey(x.paidDate)===mk).reduce((a,x)=>a+x.amount,0);
+    h+=`<div class="grid2"><div class="stat"><span class="mut">طلب تک‌کارها</span><b>${sep(rem)}</b></div><div class="stat"><span class="mut">درآمد تک‌کار این ماه</span><b>${sep(inc)}</b></div></div>`}
+  h+=`
   <div class="seg">${[['open','جاری'],['done','آرشیو تموم‌شده']].map(([k,t])=>`<button class="${projStatus===k?'on':''}" onclick="projStatus='${k}';render()">${t}</button>`).join('')}</div>`;
-  if(!list.length)h+=`<div class="empty"><div class="e">📂</div>پروژه‌ای اینجا نیست.</div>`;
-  list.forEach(p=>{const r=priority(p),tot=pTotal(p),pd=pPaid(p),dt=dTotal(p),dd=dDone(p),C=CATS[p.category];
+  if(!list.length)h+=`<div class="empty"><div class="e">${one?'⚡':'📂'}</div>${one?'تک‌کاری اینجا نیست.<br>با + یه تک‌کار اضافه کن.':'پروژه‌ای اینجا نیست.'}</div>`;
+  if(one){list.forEach(p=>h+=oneCard(p));$('v-projects').innerHTML=h;return}
+  list.forEach(p=>{const r=priority(p),tot=pTotal(p),pd=pPaid(p),dt=dTotal(p),dd=dDone(p),C=catOf(p);
     h+=`<div class="pcard" onclick="showProject('${p.id}')"><div class="stripe" style="background:${r?LV[r.lvl].col:'#444'}"></div>
     <div class="row"><div style="min-width:0"><div class="t">${esc(p.title)}</div><div class="mut">${esc(p.client||'')}${p.client?' · ':''}${C.t}</div></div>
     <div style="text-align:left">${r?`<span class="tag ${LV[r.lvl].c}">${LV[r.lvl].t}</span>`:`<span class="tag ${STATUS[p.status].c}">${STATUS[p.status].t}</span>`}</div></div>
@@ -324,10 +342,24 @@ function renderProjects(){
   $('v-projects').innerHTML=h;
 }
 
+function oneCard(p){const tot=pTotal(p),pd=pPaid(p),dt=dTotal(p),dd=dDone(p),delivered=dt>0&&dd>=dt,paid=tot>0&&pd>=tot,r=priority(p);
+  return`<div class="pcard" onclick="showProject('${p.id}')"><div class="stripe" style="background:${r?LV[r.lvl].col:'#22c55e'}"></div>
+  <div class="row"><div style="min-width:0"><div class="t">${esc(p.title)}</div><div class="mut">${esc(p.deliverables.map(d=>d.type+(d.count>1?' ×'+fa(d.count):'')).join('، '))}${p.client?' · '+esc(p.client):''}</div></div><b class="amt">${sep(tot)}</b></div>
+  ${p.deadline&&!delivered?`<div class="mut" style="margin-top:6px">⏳ ${fmtDate(p.deadline)} (${rel(p.deadline)})${p.penalty?' · خسارت‌دار':''}</div>`:''}
+  <div class="qa"><button class="${delivered?'done':''}" onclick="event.stopPropagation();quickDeliver('${p.id}')">${delivered?'✓ تحویل شد':'🎬 تحویل دادم'}</button>
+  <button class="${paid?'done':''}" onclick="event.stopPropagation();quickPaid('${p.id}')">${paid?'✓ تسویه شد':pd?'💰 مونده: '+sep(tot-pd):'💰 پول رو گرفتم'}</button></div></div>`}
+function oneDoneCheck(p){const tot=pTotal(p),dt=dTotal(p);if((dt===0||dDone(p)>=dt)&&(tot===0||pPaid(p)>=tot)&&p.status!=='done'){p.status='done';toast('🎉 «'+p.title+'» کامل شد و رفت تو آرشیو')}}
+function quickDeliver(id){const p=getP(id),dt=dTotal(p),all=dt>0&&dDone(p)>=dt;p.deliverables.forEach(d=>d.done=all?0:d.count);if(!all)oneDoneCheck(p);else if(p.status==='done')p.status='active';save()}
+function quickPaid(id){const p=getP(id),tot=pTotal(p),pd=pPaid(p);if(tot>0&&pd>=tot){toast('این کار تسویه شده');return}
+  if(!tot){toast('اول مبلغ رو تو ویرایش بنویس');return}
+  if(!confirm(`${moneyT(tot-pd)} رو امروز گرفتی؟`))return;const t=todayIso();
+  p.payments.filter(x=>x.status==='due'||x.status==='received').forEach(x=>{x.status='paid';x.paidDate=t});
+  const left=pTotal(p)-pPaid(p);if(left>0)p.payments.push({id:uid(),label:'تسویه',amount:left,method:'cash',due:'',status:'paid',paidDate:t,chequeNo:'',bank:'',note:''});
+  toast('💸 ثبت شد');oneDoneCheck(p);save()}
 function ring(pct,col,label){const r=26,c=2*Math.PI*r;return`<svg class="ring" viewBox="0 0 64 64"><circle cx="32" cy="32" r="${r}" fill="none" stroke="#2a2a3a" stroke-width="7"/><circle cx="32" cy="32" r="${r}" fill="none" stroke="${col}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-Math.min(1,pct))}" transform="rotate(-90 32 32)"/><text x="32" y="37" text-anchor="middle" fill="#fff" font-size="14" font-weight="800" font-family="Vazirmatn">${label}</text></svg>`}
 
 function showProject(id){
-  const p=getP(id);if(!p)return;const r=priority(p),tot=pTotal(p),pd=pPaid(p),dt=dTotal(p),dd=dDone(p),C=CATS[p.category];
+  const p=getP(id);if(!p)return;const r=priority(p),tot=pTotal(p),pd=pPaid(p),dt=dTotal(p),dd=dDone(p),C=catOf(p);
   const unsched=p.category!=='monthly'?Math.max(0,(p.total||0)-pScheduled(p)):0;
   let h=`<h3><span>${esc(p.title)}</span><button class="x" onclick="closeSheet()">✕</button></h3>
   <div class="chips" style="margin-bottom:12px"><span class="tag ${C.c}">${C.t}</span><span class="tag ${STATUS[p.status].c}">${STATUS[p.status].t}</span>${r?`<span class="tag ${LV[r.lvl].c}">اولویت: ${LV[r.lvl].t}</span>`:''}${p.client?`<span class="tag">👤 ${esc(p.client)}</span>`:''}</div>
@@ -397,11 +429,11 @@ function dpRead(n){const s=dpSels(n);if(!s.y.value||!s.m.value||!s.d.value)retur
 
 /* ================= project form ================= */
 let F=null;
-function editProject(id){
+function editProject(id,oneOff){
   const p=id?getP(id):null;
-  F={id:p?.id||null,category:p?.category||'single',status:p?.status||'active',priority:p?.priority||'normal',deliverables:p?JSON.parse(JSON.stringify(p.deliverables)):[{type:'ریلز جلوی دوربین',count:'',done:0}]};
+  F={id:p?.id||null,oneOff:p?!!p.oneOff:!!oneOff,category:p?.category||'single',status:p?.status||'active',priority:p?.priority||'normal',deliverables:p?JSON.parse(JSON.stringify(p.deliverables)):[{type:oneOff?'موشن گرافیک':'ریلز جلوی دوربین',count:oneOff?1:'',done:0}]};
   const h=`<h3><span>${p?'ویرایش پروژه':'پروژه‌ی جدید'}</span><button class="x" onclick="${p?`showProject('${p.id}')`:'closeSheet()'}">✕</button></h3>
-  <label class="f"><span>نوع پروژه</span><div class="chips" id="c-cat">${Object.entries(CATS).map(([k,v])=>`<button type="button" data-k="${k}" class="${F.category===k?'on':''}" onclick="pick('cat','${k}')">${v.t}</button>`).join('')}</div></label>
+  <label class="f"><span>نوع پروژه</span><div class="chips" id="c-cat">${Object.entries(CATS).filter(([k])=>k!=='oneoff').map(([k,v])=>`<button type="button" data-k="${k}" class="${F.category===k?'on':''}" onclick="pick('cat','${k}')">${v.t}</button>`).join('')}</div></label>
   <div class="hint" id="cat-hint" style="margin:-6px 0 12px"></div>
   <label class="f"><span>اسم پروژه</span><input class="in" id="f-title" value="${esc(p?.title||'')}" placeholder="مثلاً پیج اینستاگرام برند فلان"></label>
   <label class="f"><span>کارفرما / برند</span><input class="in" id="f-client" value="${esc(p?.client||'')}" placeholder="اسم برند یا شخص"></label>
@@ -414,10 +446,12 @@ function editProject(id){
   <label class="f"><span>اولویت دستی</span><div class="chips" id="c-pri">${[['low','کم'],['normal','معمولی'],['high','مهم']].map(([k,t])=>`<button type="button" data-k="${k}" class="${F.priority===k?'on':''}" onclick="pick('pri','${k}')">${t}</button>`).join('')}</div></label>
   ${p?`<label class="f"><span>وضعیت</span><div class="chips" id="c-st">${Object.entries(STATUS).map(([k,v])=>`<button type="button" data-k="${k}" class="${F.status===k?'on':''}" onclick="pick('st','${k}')">${v.t}</button>`).join('')}</div></label>`:''}
   <label class="f"><span>یادداشت</span><textarea class="in" id="f-notes" placeholder="جزئیات قرارداد، لینک بریف، شماره تماس...">${esc(p?.notes||'')}</textarea></label>
+  <div class="sw ${F.oneOff?'on':''}" id="sw-one" onclick="toggleOne()" style="display:${F.category==='monthly'?'none':'flex'}"><div style="flex:1"><b>تک‌کار</b><div class="hint">یه کار یکی‌دونه که جدا پولش رو می‌گیری (مثلاً یه موشن گرافیک). تو پنل «تک‌کارها» جدا نشون داده می‌شه.</div></div><div class="tg"></div></div>
   <button class="btn" onclick="saveProject()">${p?'ذخیره تغییرات':'ساخت پروژه'}</button>`;
   openSheet(h);renderD();renderMoneyBox(p);
 }
-function pick(group,k){const map={cat:'category',pri:'priority',st:'status'};F[map[group]]=k;document.querySelectorAll('#c-'+group+' button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));if(group==='cat')renderMoneyBox(F.id?getP(F.id):null,true)}
+function pick(group,k){const map={cat:'category',pri:'priority',st:'status'};F[map[group]]=k;document.querySelectorAll('#c-'+group+' button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));if(group==='cat'){renderMoneyBox(F.id?getP(F.id):null,true);const w=$('sw-one');if(w)w.style.display=k==='monthly'?'none':'flex'}}
+function toggleOne(){F.oneOff=!F.oneOff;$('sw-one').classList.toggle('on',F.oneOff)}
 function renderMoneyBox(p,keep){
   const prevTotal=keep&&$('f-total')?$('f-total').value:'',prevFee=keep&&$('f-fee')?$('f-fee').value:'';
   const hints={monthly:'قرارداد ماهیانه: هر ماه مبلغ ثابت و تعداد مشخصی ویدیو. بعد از ساخت، با «ساخت برنامه پرداخت» قسط‌های ماهیانه رو بساز.',single:'تک‌پروژه: مثل کار نمایشگاه یا موزیک ویدیو؛ یه مبلغ کل داره و می‌تونه چند تا تحویلی داشته باشه. پرداخت می‌تونه تاریخ داشته باشه یا نه.',personal:'پروژه‌ی شخصی: کار خودت؛ مبلغ اختیاریه.'};
@@ -435,9 +469,10 @@ function saveProject(){
   Object.assign(p,{title,client:$('f-client').value.trim(),category:F.category,status:F.status,priority:F.priority,
     start:dpRead('start'),deadline:dpRead('deadline'),penalty:$('f-penalty').value.trim(),notes:$('f-notes').value.trim(),
     deliverables:F.deliverables.filter(d=>d.type.trim()).map(d=>({type:d.type.trim(),count:+d.count||0,done:Math.min(+d.done||0,+d.count||0)}))});
+  p.oneOff=F.category!=='monthly'&&F.oneOff;if(p.oneOff&&!p.deliverables.length)p.deliverables=[{type:'کار',count:1,done:0}];
   if(F.category==='monthly')p.monthlyFee=num($('f-fee').value);else p.total=num($('f-total').value);
   const isNew=!F.id;if(isNew)DB.projects.push(p);save();
-  if(isNew&&(p.total||p.monthlyFee)){toast('پروژه ساخته شد ✨');planPayments(p.id)}else showProject(p.id);
+  if(isNew&&!p.oneOff&&(p.total||p.monthlyFee)){toast('پروژه ساخته شد ✨');planPayments(p.id)}else showProject(p.id);
 }
 
 /* ================= payments ================= */
@@ -542,7 +577,7 @@ function renderIncome(){
   const recSum=rec.reduce((a,x)=>a+x.amount,0);
   const exp=all.filter(x=>!isPaid(x)&&x.due&&jKey(x.due)===incKey),expSum=exp.reduce((a,x)=>a+x.amount,0);
   const newP=DB.projects.filter(p=>(p.start||p.createdAt)&&jKey(p.start||p.createdAt)===incKey),newSum=newP.reduce((a,p)=>a+(p.category==='monthly'?(p.monthlyFee||0):pTotal(p)),0);
-  const byCat={monthly:0,single:0,personal:0};rec.forEach(x=>byCat[x.p.category]+=x.amount);
+  const byCat={monthly:0,single:0,oneoff:0,personal:0};rec.forEach(x=>byCat[catKey(x.p)]+=x.amount);
   const bars=[];for(let i=-5;i<=0;i++){const k=jKeyShift(incKey,i);bars.push({k,v:all.filter(x=>isPaid(x)&&x.paidDate&&jKey(x.paidDate)===k).reduce((a,x)=>a+x.amount,0)})}
   const mx=Math.max(1,...bars.map(b=>b.v));
   const yearSum=all.filter(x=>isPaid(x)&&x.paidDate&&Math.floor(jKey(x.paidDate)/100)===Math.floor(incKey/100)).reduce((a,x)=>a+x.amount,0);
