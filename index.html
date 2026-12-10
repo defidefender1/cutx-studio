@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="کاتیکس استودیو">
+<meta name="theme-color" content="#0b0b12">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
+<title>پروژه‌های محتوای کاتیکس استودیو</title>
+<style>
+:root{
+  --bg:#0b0b12; --card:#15151f; --card2:#1c1c29; --line:#2a2a3a; --txt:#f2f2f7; --mut:#8e8ea6;
+  --a1:#7c3aed; --a2:#f97316; --ok:#22c55e; --warn:#eab308; --hot:#f97316; --bad:#ef4444; --info:#38bdf8;
+  --grad:linear-gradient(135deg,var(--a1),var(--a2));
+  --r:18px; --sb:env(safe-area-inset-bottom); --st:env(safe-area-inset-top);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--txt);font-family:Vazirmatn,-apple-system,Tahoma,sans-serif;font-size:15px}
+body{padding-top:var(--st);padding-bottom:calc(84px + var(--sb));min-height:100vh;overscroll-behavior-y:none}
+button,input,select,textarea{font:inherit;color:inherit}
+header{display:flex;align-items:center;justify-content:space-between;padding:14px 18px 6px}
+header h1{font-size:19px;margin:0;font-weight:800}
+header small{color:var(--mut);font-size:12px;display:block}
+.logo{width:38px;height:38px;border-radius:12px;background:var(--grad);display:grid;place-items:center;font-weight:900;font-size:14px;margin-left:10px;box-shadow:0 6px 20px #7c3aed55}
+.hrow{display:flex;align-items:center}
+.iconbtn{background:var(--card);border:1px solid var(--line);width:40px;height:40px;border-radius:12px;display:grid;place-items:center;cursor:pointer}
+main{padding:6px 14px 20px}
+.view{display:none;animation:fade .25s}
+.view.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:12px}
+.hero{background:var(--grad);border:none;position:relative;overflow:hidden}
+.hero:after{content:"";position:absolute;inset:auto -40px -60px auto;width:180px;height:180px;border-radius:50%;background:#ffffff1a}
+.hero .lbl{opacity:.85;font-size:13px}
+.hero .big{font-size:28px;font-weight:900;margin:4px 0 10px}
+.bar{height:8px;background:#ffffff33;border-radius:99px;overflow:hidden}
+.bar>i{display:block;height:100%;background:#fff;border-radius:99px}
+.bar.dark{background:var(--card2)}
+.bar.dark>i{background:var(--grad)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.mut{color:var(--mut);font-size:12.5px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px}
+.stat b{display:block;font-size:20px;font-weight:800;margin-top:2px}
+h2{font-size:15px;margin:18px 4px 10px;font-weight:800;display:flex;align-items:center;justify-content:space-between}
+h2 .mut{font-weight:400}
+.item{display:flex;gap:10px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.item:last-child{border-bottom:none}
+.item .grow{flex:1;min-width:0}
+.item .t{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.tag{font-size:11px;padding:3px 8px;border-radius:99px;background:var(--card2);color:var(--mut);white-space:nowrap;display:inline-block}
+.tag.bad{background:#ef444422;color:#fca5a5}.tag.hot{background:#f9731622;color:#fdba74}.tag.warn{background:#eab30822;color:#fde047}
+.tag.ok{background:#22c55e22;color:#86efac}.tag.info{background:#38bdf822;color:#7dd3fc}.tag.pur{background:#7c3aed33;color:#c4b5fd}
+.amt{font-weight:800;white-space:nowrap}
+.pcard{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:10px;cursor:pointer;position:relative;overflow:hidden}
+.pcard .stripe{position:absolute;right:0;top:0;bottom:0;width:4px}
+.pcard .t{font-weight:800;font-size:16px}
+.mini{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.mini .mut{margin-bottom:5px;display:flex;justify-content:space-between}
+.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;gap:4px;margin-bottom:12px;overflow-x:auto}
+.seg button{flex:1;border:none;background:none;padding:8px 10px;border-radius:10px;color:var(--mut);white-space:nowrap;cursor:pointer;font-size:13.5px}
+.seg button.on{background:var(--card2);color:var(--txt);font-weight:700}
+nav{position:fixed;bottom:0;left:0;right:0;background:#0f0f18ee;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-top:1px solid var(--line);display:flex;padding:8px 6px calc(8px + var(--sb));z-index:20}
+nav button{flex:1;background:none;border:none;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;cursor:pointer}
+nav button.on{color:var(--txt)}
+nav button.on svg{stroke:url(#g)}
+nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.fab{position:fixed;left:18px;bottom:calc(84px + var(--sb));width:56px;height:56px;border-radius:18px;background:var(--grad);border:none;color:#fff;font-size:30px;box-shadow:0 10px 30px #7c3aed66;z-index:21;cursor:pointer}
+.empty{text-align:center;color:var(--mut);padding:30px 10px}
+.empty .e{font-size:40px;margin-bottom:6px}
+/* sheet */
+.ov{position:fixed;inset:0;background:#000a;z-index:50;display:none;align-items:flex-end}
+.ov.on{display:flex}
+.sheet{background:#12121b;width:100%;max-height:92vh;overflow-y:auto;border-radius:24px 24px 0 0;padding:10px 16px calc(24px + var(--sb));border-top:1px solid var(--line);animation:up .28s cubic-bezier(.2,.9,.3,1)}
+@keyframes up{from{transform:translateY(100%)}to{transform:none}}
+.grab{width:40px;height:5px;background:var(--line);border-radius:9px;margin:0 auto 12px}
+.sheet h3{margin:0 0 14px;font-size:18px;display:flex;justify-content:space-between;align-items:center}
+.x{background:var(--card2);border:none;width:32px;height:32px;border-radius:10px;cursor:pointer}
+label.f{display:block;margin-bottom:12px}
+label.f>span{display:block;font-size:12.5px;color:var(--mut);margin-bottom:6px}
+.in{width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 12px;outline:none;-webkit-appearance:none;appearance:none}
+.in:focus{border-color:var(--a1)}
+textarea.in{min-height:70px;resize:vertical}
+.dp{display:flex;gap:6px}
+.dp select{flex:1;padding:11px 6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{border:1px solid var(--line);background:var(--card);padding:8px 12px;border-radius:99px;cursor:pointer;font-size:13.5px}
+.chips button.on{background:var(--grad);border-color:transparent;font-weight:700}
+.btn{width:100%;border:none;border-radius:14px;padding:13px;font-weight:800;cursor:pointer;background:var(--grad);color:#fff;margin-top:6px}
+.btn.ghost{background:var(--card);border:1px solid var(--line);color:var(--txt);font-weight:600}
+.btn.danger{background:#ef444420;color:#fca5a5;border:1px solid #ef444440}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.drow{display:flex;gap:6px;align-items:center;margin-bottom:8px}
+.drow .in{padding:10px}
+.sm{width:64px;text-align:center}
+.del{background:#ef444420;border:none;color:#fca5a5;width:38px;height:40px;border-radius:10px;flex:none;cursor:pointer}
+.link{background:none;border:none;color:#c4b5fd;cursor:pointer;padding:4px 0;font-size:13.5px}
+.stepper{display:flex;align-items:center;gap:6px}
+.stepper button{width:32px;height:32px;border-radius:10px;border:1px solid var(--line);background:var(--card2);cursor:pointer;font-size:18px}
+.ring{width:64px;height:64px;flex:none}
+.pay{display:flex;gap:10px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
+.pay:last-child{border-bottom:none}
+.chk{width:30px;height:30px;border-radius:10px;border:2px solid var(--line);background:none;flex:none;cursor:pointer;display:grid;place-items:center;color:#fff;font-size:15px}
+.chk.on{background:var(--ok);border-color:var(--ok)}
+.chk.half{background:var(--info);border-color:var(--info)}
+.alert{display:flex;gap:10px;align-items:center;padding:12px;border-radius:14px;margin-bottom:8px;cursor:pointer}
+.alert.bad{background:#ef444418;border:1px solid #ef444435}
+.alert.warn{background:#eab30814;border:1px solid #eab30830}
+.prio{display:flex;gap:10px;padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.prio:last-child{border-bottom:none}
+.rank{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;font-weight:900;flex:none}
+.bars{display:flex;align-items:flex-end;gap:8px;height:130px;padding-top:10px}
+.bars div{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end}
+.bars i{display:block;width:100%;background:var(--grad);border-radius:8px 8px 4px 4px;min-height:3px}
+.bars i.cur{box-shadow:0 0 0 2px #fff4}
+.bars span{font-size:9.5px;white-space:nowrap;color:var(--mut)}
+.mnav{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.mnav b{font-size:17px}
+.toast{position:fixed;top:calc(12px + var(--st));left:50%;transform:translateX(-50%);background:#22223a;border:1px solid var(--line);padding:10px 16px;border-radius:14px;z-index:99;font-size:14px;box-shadow:0 10px 30px #0008;display:none;max-width:90%}
+.hint{font-size:12px;color:var(--mut);line-height:1.8}
+.sep{height:1px;background:var(--line);margin:14px 0}
+.note{background:var(--card2);border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.8;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a78bfa"/><stop offset="1" stop-color="#fb923c"/></linearGradient></defs></svg>
+
+<header>
+  <div class="hrow"><div class="logo">CX</div><div><h1 id="htitle">کاتیکس استودیو</h1><small id="hsub">پروژه‌های محتوا</small></div></div>
+  <button class="iconbtn" onclick="openSettings()" aria-label="تنظیمات">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+  </button>
+</header>
+
+<main>
+  <section class="view on" id="v-dash"></section>
+  <section class="view" id="v-projects"></section>
+  <section class="view" id="v-payments"></section>
+  <section class="view" id="v-income"></section>
+</main>
+
+<button class="fab" onclick="editProject()" aria-label="پروژه جدید">+</button>
+
+<nav>
+  <button class="on" data-v="dash" onclick="go('dash')"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>داشبورد</button>
+  <button data-v="projects" onclick="go('projects')"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>پروژه‌ها</button>
+  <button data-v="payments" onclick="go('payments')"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>سررسیدها</button>
+  <button data-v="income" onclick="go('income')"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>درآمد</button>
+</nav>
+
+<div class="ov" id="ov" onclick="if(event.target===this)closeSheet()"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+<input type="file" id="importFile" accept=".json,application/json" style="display:none" onchange="importData(this)">
+
+<script>
+/* ================= Jalali calendar ================= */
+const BRK=[-61,9,38,199,426,686,756,818,1111,1181,1210,1635,2060,2097,2192,2262,2324,2394,2456,3178];
+const dv=(a,b)=>~~(a/b), md=(a,b)=>a-~~(a/b)*b;
+function jalCal(jy){let gy=jy+621,leapJ=-14,jp=BRK[0],jm,jump,n,i;
+  for(i=1;i<BRK.length;i++){jm=BRK[i];jump=jm-jp;if(jy<jm)break;leapJ+=dv(jump,33)*8+dv(md(jump,33),4);jp=jm}
+  n=jy-jp;leapJ+=dv(n,33)*8+dv(md(n,33)+3,4);if(md(jump,33)===4&&jump-n===4)leapJ++;
+  const leapG=dv(gy,4)-dv((dv(gy,100)+1)*3,4)-150,march=20+leapJ-leapG;
+  if(jump-n<6)n=n-jump+dv(jump+4,33)*33;let leap=md(md(n+1,33)-1,4);if(leap===-1)leap=4;return{leap,gy,march}}
+function g2d(gy,gm,gd){let d=dv((gy+dv(gm-8,6)+100100)*1461,4)+dv(153*md(gm+9,12)+2,5)+gd-34840408;return d-dv(dv(gy+100100+dv(gm-8,6),100)*3,4)+752}
+function d2g(j){let x=4*j+139361631;x=x+dv(dv(4*j+183187720,146097)*3,4)*4-3908;const i=dv(md(x,1461),4)*5+308,gd=dv(md(i,153),5)+1,gm=md(dv(i,153),12)+1,gy=dv(x,1461)-100100+dv(8-gm,6);return{gy,gm,gd}}
+function j2d(jy,jm,jd){const r=jalCal(jy);return g2d(r.gy,3,r.march)+(jm-1)*31-dv(jm,7)*(jm-7)+jd-1}
+function d2j(jdn){const gy=d2g(jdn).gy;let jy=gy-621;const r=jalCal(jy),f=g2d(gy,3,r.march);let k=jdn-f,jm,jd;
+  if(k>=0){if(k<=185){jm=1+dv(k,31);jd=md(k,31)+1;return{jy,jm,jd}}k-=186}else{jy--;k+=179;if(r.leap===1)k++}
+  jm=7+dv(k,30);jd=md(k,30)+1;return{jy,jm,jd}}
+const jLeap=jy=>jalCal(jy).leap===0;
+const jMonthLen=(jy,jm)=>jm<=6?31:jm<=11?30:(jLeap(jy)?30:29);
+const MONTHS=['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'];
+const pad=n=>String(n).padStart(2,'0');
+function isoToJdn(iso){const[y,m,d]=iso.split('-').map(Number);return g2d(y,m,d)}
+function jdnToIso(j){const g=d2g(j);return`${g.gy}-${pad(g.gm)}-${pad(g.gd)}`}
+const isoToJ=iso=>d2j(isoToJdn(iso));
+const jToIso=(jy,jm,jd)=>jdnToIso(j2d(jy,jm,Math.min(jd,jMonthLen(jy,jm))));
+function todayIso(){const t=new Date();return`${t.getFullYear()}-${pad(t.getMonth()+1)}-${pad(t.getDate())}`}
+const daysUntil=iso=>isoToJdn(iso)-isoToJdn(todayIso());
+function addJMonths(iso,n,day){const j=isoToJ(iso);let m=j.jm-1+n,y=j.jy+Math.floor(m/12);m=((m%12)+12)%12+1;return jToIso(y,m,day||j.jd)}
+const jKey=iso=>{const j=isoToJ(iso);return j.jy*100+j.jm};
+const jKeyLabel=k=>`${MONTHS[k%100-1]} ${fa(Math.floor(k/100))}`;
+function jKeyShift(k,n){let y=Math.floor(k/100),m=k%100-1+n;y+=Math.floor(m/12);m=((m%12)+12)%12+1;return y*100+m}
+
+/* ================= helpers ================= */
+const fa=s=>String(s).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);
+const en=s=>String(s).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+const num=s=>Number(en(s||'').replace(/[^\d]/g,''))||0;
+const sep=n=>fa(Math.round(n).toLocaleString('en-US'));
+const money=n=>sep(n)+' <small class="mut">تومان</small>';
+const moneyT=n=>sep(n)+' تومان';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const $=id=>document.getElementById(id);
+function fmtDate(iso){if(!iso)return'بدون تاریخ';const j=isoToJ(iso);return`${fa(j.jd)} ${MONTHS[j.jm-1]} ${fa(j.jy)}`}
+function rel(iso){if(!iso)return'';const d=daysUntil(iso);if(d===0)return'امروز';if(d===1)return'فردا';if(d===-1)return'دیروز';return d>0?`${fa(d)} روز دیگه`:`${fa(-d)} روز گذشته`}
+function toast(msg){const t=$('toast');t.textContent=msg;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',2200)}
+function moneyInput(el){const p=el.selectionStart,l=el.value.length;const v=num(el.value);el.value=v?sep(v):'';try{const np=p+(el.value.length-l);el.setSelectionRange(np,np)}catch(e){}}
+
+/* ================= data ================= */
+const KEY='cutx-studio-v1';
+let DB=load();
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.projects)return d}catch(e){}return{projects:[],settings:{remindDays:1}}}
+function save(){localStorage.setItem(KEY,JSON.stringify(DB));render()}
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
+
+const CATS={monthly:{t:'قراردادی ماهیانه',c:'pur',col:'#a78bfa'},single:{t:'تک‌پروژه',c:'info',col:'#38bdf8'},personal:{t:'شخصی',c:'ok',col:'#4ade80'}};
+const STATUS={active:{t:'در حال انجام',c:'info'},paused:{t:'متوقف',c:''},done:{t:'تموم‌شده',c:'ok'}};
+const TYPES=['ریلز جلوی دوربین','موشن گرافیک','انیمیشن','ویدیو تبلیغاتی','موزیک ویدیو','تیزر','پوشش نمایشگاه','مصاحبه','استوری','عکاسی محصول','ویدیو هوش مصنوعی','پادکست'];
+const METHOD={cash:'نقدی / کارت‌به‌کارت',cheque:'چک'};
+const PSTAT={due:'پرداخت‌نشده',received:'چک دستمه',paid:'پرداخت شد',bounced:'برگشتی'};
+
+const getP=id=>DB.projects.find(p=>p.id===id);
+const isPaid=x=>x.status==='paid';
+function pTotal(p){const s=p.payments.reduce((a,x)=>a+x.amount,0);return p.category==='monthly'?s:Math.max(p.total||0,s)}
+const pPaid=p=>p.payments.filter(isPaid).reduce((a,x)=>a+x.amount,0);
+const pScheduled=p=>p.payments.reduce((a,x)=>a+x.amount,0);
+const dTotal=p=>p.deliverables.reduce((a,d)=>a+(+d.count||0),0);
+const dDone=p=>p.deliverables.reduce((a,d)=>a+Math.min(+d.done||0,+d.count||0),0);
+function allPayments(){const out=[];DB.projects.forEach(p=>p.payments.forEach(x=>out.push({...x,p})));return out}
+
+/* ================= priority ================= */
+const LV=[{t:'آرام',c:'ok',col:'#22c55e'},{t:'عادی',c:'info',col:'#38bdf8'},{t:'بالا',c:'warn',col:'#eab308'},{t:'فوری',c:'hot',col:'#f97316'},{t:'بحرانی',c:'bad',col:'#ef4444'}];
+function priority(p){
+  if(p.status!=='active')return null;
+  const tot=dTotal(p),done=dDone(p),rem=tot-done,reasons=[];let lvl=1,dl=null;
+  let deadline=p.deadline,start=p.start;
+  if(!deadline&&p.category==='monthly'){const t=isoToJ(todayIso());deadline=jToIso(t.jy,t.jm,jMonthLen(t.jy,t.jm));start=jToIso(t.jy,t.jm,1)}
+  if(deadline){
+    dl=daysUntil(deadline);
+    if(tot>0&&rem<=0){lvl=0;reasons.push('همه‌ی کارها تحویل شده')}
+    else if(dl<0){lvl=4;reasons.push(`${fa(-dl)} روز از ددلاین گذشته`+(rem>0?` و ${fa(rem)} کار مونده`:''))}
+    else{
+      const pace=rem/Math.max(dl,1);
+      if(dl<=2)lvl=3;else if(pace>=1)lvl=3;else if(dl<=7||pace>=.5)lvl=2;else lvl=1;
+      reasons.push(dl===0?'ددلاین امروزه':`${fa(dl)} روز تا ددلاین`+(rem>0?` · ${fa(rem)} کار مونده`:''));
+      if(start&&tot>0){const S=isoToJdn(start),E=isoToJdn(deadline),N=isoToJdn(todayIso());
+        if(E>S&&N>S){const exp=Math.min(tot,Math.floor(tot*(N-S)/(E-S)));
+          if(done<exp){lvl=Math.min(4,Math.max(lvl,2)+(exp-done>=Math.max(2,tot*.25)?1:0));reasons.unshift(`از برنامه عقبی: الان باید ${fa(exp)} تا آماده بود، ${fa(done)} تا شده`)}}}
+    }
+  }else{
+    if(tot>0&&rem<=0){lvl=0;reasons.push('همه‌ی کارها تحویل شده')}
+    else reasons.push(rem>0?`${fa(rem)} کار مونده · ددلاین نداره`:'ددلاین نداره');
+  }
+  if(p.priority==='high'&&lvl>0){lvl=Math.min(4,lvl+1);reasons.push('اولویت دستی: مهم')}
+  if(p.priority==='low'&&lvl>0&&lvl<4)lvl=Math.max(1,lvl-1);
+  if(p.penalty&&lvl>=2&&rem>0){reasons.push('⚠️ تأخیر خسارت داره');if(lvl<4&&dl!==null&&dl<=7)lvl++}
+  const score=lvl*1000+(dl!==null?Math.max(0,365-dl):0)+(p.penalty?50:0)+rem;
+  return{lvl,score,reasons,dl,rem,deadline};
+}
+
+/* ================= navigation ================= */
+let VIEW='dash';
+function go(v){VIEW=v;document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));render();scrollTo(0,0)}
+function render(){({dash:renderDash,projects:renderProjects,payments:renderPayments,income:renderIncome})[VIEW]()}
+function openSheet(html){$('sheet').innerHTML='<div class="grab"></div>'+html;$('ov').classList.add('on');$('sheet').scrollTop=0;document.body.style.overflow='hidden'}
+function closeSheet(){$('ov').classList.remove('on');document.body.style.overflow=''}
+
+/* ================= dashboard ================= */
+function renderDash(){
+  const act=DB.projects.filter(p=>p.status!=='done'||pTotal(p)>pPaid(p));
+  let total=0,paid=0;DB.projects.forEach(p=>{total+=pTotal(p);paid+=pPaid(p)});
+  const remain=total-paid,pays=allPayments().filter(x=>!isPaid(x));
+  const overdue=pays.filter(x=>x.due&&daysUntil(x.due)<0&&x.status!=='received');
+  const soon=pays.filter(x=>x.due&&daysUntil(x.due)>=0&&daysUntil(x.due)<=7);
+  const cheques=pays.filter(x=>x.status==='received');
+  const undated=pays.filter(x=>!x.due);
+  const unscheduled=DB.projects.reduce((a,p)=>a+(p.category!=='monthly'?Math.max(0,(p.total||0)-pScheduled(p)):0),0);
+  const dRem=DB.projects.filter(p=>p.status==='active').reduce((a,p)=>a+dTotal(p)-dDone(p),0);
+  const mk=jKey(todayIso());
+  const monthIn=allPayments().filter(x=>isPaid(x)&&x.paidDate&&jKey(x.paidDate)===mk).reduce((a,x)=>a+x.amount,0);
+  const pr=DB.projects.map(p=>({p,r:priority(p)})).filter(x=>x.r).sort((a,b)=>b.r.score-a.r.score);
+  const t=isoToJ(todayIso());
+  let h=`<div class="card hero"><div class="lbl">طلب باقی‌مونده از همه‌ی پروژه‌ها</div><div class="big">${moneyT(remain)}</div>
+    <div class="bar"><i style="width:${total?paid/total*100:0}%"></i></div>
+    <div class="row" style="margin-top:8px;font-size:12.5px"><span>دریافت‌شده: ${moneyT(paid)}</span><span>کل: ${moneyT(total)}</span></div></div>
+  <div class="grid2">
+    <div class="stat" onclick="go('income')"><span class="mut">درآمد ${MONTHS[t.jm-1]}</span><b>${sep(monthIn)}</b></div>
+    <div class="stat" onclick="go('projects')"><span class="mut">پروژه‌ی فعال</span><b>${fa(DB.projects.filter(p=>p.status==='active').length)}</b></div>
+    <div class="stat"><span class="mut">کارِ مونده (ویدیو/آیتم)</span><b>${fa(dRem)}</b></div>
+    <div class="stat" onclick="payFilter='cheque';go('payments')"><span class="mut">چک‌های دستم</span><b>${fa(cheques.length)} <small class="mut">${cheques.length?'· '+sep(cheques.reduce((a,x)=>a+x.amount,0)):''}</small></b></div>
+  </div>`;
+  if(overdue.length||soon.length){h+=`<h2>هشدارها</h2>`;
+    overdue.forEach(x=>h+=`<div class="alert bad" onclick="showProject('${x.p.id}')"><span>⏰</span><div class="grow" style="flex:1"><b>${esc(x.p.title)}</b><div class="mut">${esc(x.label||'پرداخت')} · ${rel(x.due)}</div></div><span class="amt">${sep(x.amount)}</span></div>`);
+    soon.forEach(x=>h+=`<div class="alert warn" onclick="showProject('${x.p.id}')"><span>${x.method==='cheque'?'🧾':'💰'}</span><div style="flex:1"><b>${esc(x.p.title)}</b><div class="mut">${esc(x.label||'پرداخت')} · ${rel(x.due)} · ${fmtDate(x.due)}</div></div><span class="amt">${sep(x.amount)}</span></div>`);}
+  if(pr.length){h+=`<h2>اولویت کارها <span class="mut">کدوم رو اول برسونی</span></h2><div class="card" style="padding:4px 14px">`;
+    pr.slice(0,6).forEach((x,i)=>{const L=LV[x.r.lvl];h+=`<div class="prio" onclick="showProject('${x.p.id}')"><div class="rank" style="background:${L.col}22;color:${L.col}">${fa(i+1)}</div><div style="flex:1;min-width:0"><div class="row"><b class="t">${esc(x.p.title)}</b><span class="tag ${L.c}">${L.t}</span></div><div class="mut" style="margin-top:3px;line-height:1.7">${x.r.reasons.map(esc).join(' · ')}</div>${dTotal(x.p)?`<div class="bar dark" style="margin-top:7px;height:5px"><i style="width:${dDone(x.p)/dTotal(x.p)*100}%"></i></div>`:''}</div></div>`});
+    h+=`</div>`}
+  if(undated.length||unscheduled>0){h+=`<h2>طلب‌های بدون تاریخ</h2><div class="card" style="padding:4px 14px">`;
+    undated.forEach(x=>h+=`<div class="item" onclick="showProject('${x.p.id}')"><div class="grow"><div class="t">${esc(x.p.title)}</div><div class="mut">${esc(x.label||'پرداخت')} · هر وقت داد</div></div><span class="amt">${sep(x.amount)}</span></div>`);
+    DB.projects.filter(p=>p.category!=='monthly'&&(p.total||0)>pScheduled(p)).forEach(p=>h+=`<div class="item" onclick="showProject('${p.id}')"><div class="grow"><div class="t">${esc(p.title)}</div><div class="mut">مبلغِ هنوز برنامه‌ریزی‌نشده</div></div><span class="amt">${sep(p.total-pScheduled(p))}</span></div>`);
+    h+=`</div>`}
+  const up=pays.filter(x=>x.due&&daysUntil(x.due)>7&&daysUntil(x.due)<=45).sort((a,b)=>a.due<b.due?-1:1);
+  if(up.length){h+=`<h2>سررسیدهای پیش‌رو <span class="mut">۴۵ روز آینده</span></h2><div class="card" style="padding:4px 14px">`;
+    up.forEach(x=>h+=`<div class="item" onclick="showProject('${x.p.id}')"><div class="grow"><div class="t">${esc(x.p.title)}</div><div class="mut">${fmtDate(x.due)} · ${rel(x.due)} · ${x.method==='cheque'?'چک':'نقدی'}</div></div><span class="amt">${sep(x.amount)}</span></div>`);h+=`</div>`}
+  if(!DB.projects.length)h+=`<div class="empty"><div class="e">🎬</div>هنوز پروژه‌ای نداری.<br>با دکمه‌ی <b>+</b> اولین پروژه رو اضافه کن.</div>`;
+  $('v-dash').innerHTML=h;
+}
+
+/* ================= projects ================= */
+let projFilter='all',projStatus='open';
+function renderProjects(){
+  let list=DB.projects.filter(p=>projFilter==='all'||p.category===projFilter);
+  list=list.filter(p=>projStatus==='open'?p.status!=='done':p.status==='done');
+  list.sort((a,b)=>(priority(b)?.score||0)-(priority(a)?.score||0));
+  let h=`<div class="seg">${[['all','همه'],['monthly','ماهیانه'],['single','تک‌پروژه'],['personal','شخصی']].map(([k,t])=>`<button class="${projFilter===k?'on':''}" onclick="projFilter='${k}';render()">${t}</button>`).join('')}</div>
+  <div class="seg">${[['open','جاری'],['done','آرشیو تموم‌شده']].map(([k,t])=>`<button class="${projStatus===k?'on':''}" onclick="projStatus='${k}';render()">${t}</button>`).join('')}</div>`;
+  if(!list.length)h+=`<div class="empty"><div class="e">📂</div>پروژه‌ای اینجا نیست.</div>`;
+  list.forEach(p=>{const r=priority(p),tot=pTotal(p),pd=pPaid(p),dt=dTotal(p),dd=dDone(p),C=CATS[p.category];
+    h+=`<div class="pcard" onclick="showProject('${p.id}')"><div class="stripe" style="background:${r?LV[r.lvl].col:'#444'}"></div>
+    <div class="row"><div style="min-width:0"><div class="t">${esc(p.title)}</div><div class="mut">${esc(p.client||'')}${p.client?' · ':''}${C.t}</div></div>
+    <div style="text-align:left">${r?`<span class="tag ${LV[r.lvl].c}">${LV[r.lvl].t}</span>`:`<span class="tag ${STATUS[p.status].c}">${STATUS[p.status].t}</span>`}</div></div>
+    ${p.deadline?`<div class="mut" style="margin-top:6px">⏳ ددلاین: ${fmtDate(p.deadline)} (${rel(p.deadline)})${p.penalty?' · خسارت‌دار':''}</div>`:''}
+    <div class="mini">
+      <div><div class="mut"><span>تحویل</span><span>${fa(dd)}/${fa(dt)}</span></div><div class="bar dark"><i style="width:${dt?dd/dt*100:0}%"></i></div></div>
+      <div><div class="mut"><span>پرداخت</span><span>${tot?fa(Math.round(pd/tot*100))+'٪':'—'}</span></div><div class="bar dark"><i style="width:${tot?pd/tot*100:0}%;background:var(--ok)"></i></div></div>
+    </div></div>`});
+  $('v-projects').innerHTML=h;
+}
+
+function ring(pct,col,label){const r=26,c=2*Math.PI*r;return`<svg class="ring" viewBox="0 0 64 64"><circle cx="32" cy="32" r="${r}" fill="none" stroke="#2a2a3a" stroke-width="7"/><circle cx="32" cy="32" r="${r}" fill="none" stroke="${col}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-Math.min(1,pct))}" transform="rotate(-90 32 32)"/><text x="32" y="37" text-anchor="middle" fill="#fff" font-size="14" font-weight="800" font-family="Vazirmatn">${label}</text></svg>`}
+
+function showProject(id){
+  const p=getP(id);if(!p)return;const r=priority(p),tot=pTotal(p),pd=pPaid(p),dt=dTotal(p),dd=dDone(p),C=CATS[p.category];
+  const unsched=p.category!=='monthly'?Math.max(0,(p.total||0)-pScheduled(p)):0;
+  let h=`<h3><span>${esc(p.title)}</span><button class="x" onclick="closeSheet()">✕</button></h3>
+  <div class="chips" style="margin-bottom:12px"><span class="tag ${C.c}">${C.t}</span><span class="tag ${STATUS[p.status].c}">${STATUS[p.status].t}</span>${r?`<span class="tag ${LV[r.lvl].c}">اولویت: ${LV[r.lvl].t}</span>`:''}${p.client?`<span class="tag">👤 ${esc(p.client)}</span>`:''}</div>
+  <div class="card row" style="justify-content:space-around">
+    <div style="text-align:center">${ring(dt?dd/dt:0,'#a78bfa',dt?fa(Math.round(dd/dt*100))+'٪':'—')}<div class="mut">تحویل ${fa(dd)} از ${fa(dt)}</div></div>
+    <div style="text-align:center">${ring(tot?pd/tot:0,'#22c55e',tot?fa(Math.round(pd/tot*100))+'٪':'—')}<div class="mut">دریافت ${sep(pd)}</div></div>
+  </div>`;
+  if(r&&r.reasons.length)h+=`<div class="note" style="margin-bottom:12px">${r.reasons.map(esc).join('\n')}</div>`;
+  h+=`<div class="card" style="padding:6px 14px">
+    ${p.start?`<div class="item" style="cursor:default"><span class="grow mut">شروع</span><b>${fmtDate(p.start)}</b></div>`:''}
+    ${p.deadline?`<div class="item" style="cursor:default"><span class="grow mut">ددلاین تحویل</span><b>${fmtDate(p.deadline)} <small class="mut">(${rel(p.deadline)})</small></b></div>`:''}
+    ${p.penalty?`<div class="item" style="cursor:default"><span class="grow mut">خسارت تأخیر</span><b style="color:#fca5a5">${esc(p.penalty)}</b></div>`:''}
+    ${p.category==='monthly'?`<div class="item" style="cursor:default"><span class="grow mut">مبلغ ماهیانه</span><b>${money(p.monthlyFee||0)}</b></div>`:`<div class="item" style="cursor:default"><span class="grow mut">مبلغ کل قرارداد</span><b>${money(tot)}</b></div>`}
+    <div class="item" style="cursor:default"><span class="grow mut">مونده طلب</span><b>${money(tot-pd)}</b></div>
+  </div>`;
+  // deliverables
+  h+=`<h2>${p.category==='monthly'?'تحویلی‌های این دوره':'تحویلی‌ها'} ${p.category==='monthly'&&dt?`<button class="link" onclick="newCycle('${p.id}')">بستن دوره و شروع ماه بعد ↻</button>`:''}</h2><div class="card" style="padding:4px 14px">`;
+  if(!p.deliverables.length)h+=`<div class="empty" style="padding:14px">تحویلی‌ای تعریف نشده</div>`;
+  p.deliverables.forEach((d,i)=>{const done=+d.done||0,c=+d.count||0;h+=`<div class="pay"><div style="flex:1"><b>${esc(d.type)}</b><div class="mut">${fa(done)} از ${fa(c)} انجام شده${c-done>0?` · ${fa(c-done)} مونده`:' ✅'}</div><div class="bar dark" style="height:5px;margin-top:6px"><i style="width:${c?done/c*100:0}%"></i></div></div>
+    <div class="stepper"><button onclick="stepD('${p.id}',${i},-1)">−</button><b style="min-width:22px;text-align:center">${fa(done)}</b><button onclick="stepD('${p.id}',${i},1)">+</button></div></div>`});
+  h+=`</div>`;
+  if(p.cycles&&p.cycles.length)h+=`<div class="mut" style="margin:-4px 4px 10px">دوره‌های قبل: ${p.cycles.slice(-6).map(c=>`${esc(c.label)}: ${fa(c.done)}/${fa(c.total)}`).join(' · ')}</div>`;
+  // payments
+  const ps=[...p.payments].sort((a,b)=>(a.due||'9999')<(b.due||'9999')?-1:1);
+  h+=`<h2>پرداخت‌ها <button class="link" onclick="planPayments('${p.id}')">⚡ ساخت برنامه پرداخت</button></h2><div class="card" style="padding:4px 14px">`;
+  if(!ps.length&&!unsched)h+=`<div class="empty" style="padding:14px">پرداختی ثبت نشده</div>`;
+  ps.forEach(x=>{const od=x.due&&!isPaid(x)&&daysUntil(x.due)<0;
+    h+=`<div class="pay"><button class="chk ${isPaid(x)?'on':x.status==='received'?'half':''}" onclick="togglePaid('${p.id}','${x.id}')">${isPaid(x)?'✓':x.status==='received'?'🧾':''}</button>
+    <div style="flex:1;min-width:0" onclick="editPayment('${p.id}','${x.id}')"><div class="row"><b>${esc(x.label||'پرداخت')}</b><span class="amt">${sep(x.amount)}</span></div>
+    <div class="mut">${x.method==='cheque'?'🧾 چک'+(x.chequeNo?' '+fa(esc(x.chequeNo)):'')+(x.bank?' · '+esc(x.bank):''):'💵 نقدی'} · ${isPaid(x)?'✅ پرداخت شد'+(x.paidDate?' '+fmtDate(x.paidDate):''):x.due?`<span style="color:${od?'#fca5a5':'inherit'}">${fmtDate(x.due)} · ${rel(x.due)}</span>`:'بدون تاریخ'}${x.status==='received'?' · چک دستمه':''}${x.status==='bounced'?' · <span style="color:#fca5a5">برگشتی</span>':''}</div></div>
+    ${x.due&&!isPaid(x)?`<button class="link" onclick="icsOne('${p.id}','${x.id}')" title="افزودن به تقویم">📅</button>`:''}</div>`});
+  if(unsched)h+=`<div class="pay"><span class="chk" style="border-style:dashed"></span><div style="flex:1"><div class="row"><b>برنامه‌ریزی‌نشده</b><span class="amt">${sep(unsched)}</span></div><div class="mut">بخشی از مبلغ کل که هنوز براش پرداختی ثبت نکردی</div></div></div>`;
+  h+=`<button class="btn ghost" style="margin:6px 0 10px" onclick="editPayment('${p.id}')">+ افزودن پرداخت / دریافت</button></div>`;
+  if(p.notes)h+=`<h2>یادداشت</h2><div class="note">${esc(p.notes)}</div>`;
+  h+=`<div class="sep"></div><div class="btns"><button class="btn ghost" onclick="editProject('${p.id}')">✏️ ویرایش</button>
+    ${p.status!=='done'?`<button class="btn ghost" onclick="setStatus('${p.id}','done')">✅ تموم شد</button>`:`<button class="btn ghost" onclick="setStatus('${p.id}','active')">↩️ برگردون به جاری</button>`}</div>
+    ${p.deadline?`<button class="btn ghost" onclick="icsDeadline('${p.id}')">📅 ددلاین رو به تقویم اضافه کن</button>`:''}
+    <button class="btn danger" onclick="delProject('${p.id}')">حذف پروژه</button>`;
+  openSheet(h);
+}
+function stepD(id,i,n){const p=getP(id),d=p.deliverables[i];d.done=Math.max(0,Math.min(+d.count,(+d.done||0)+n));save();showProject(id);if(n>0&&d.done===+d.count)toast(`🎉 ${d.type} کامل شد`)}
+function setStatus(id,s){getP(id).status=s;save();showProject(id)}
+function delProject(id){if(!confirm('این پروژه و همه‌ی پرداخت‌هاش حذف بشه؟'))return;DB.projects=DB.projects.filter(p=>p.id!==id);save();closeSheet()}
+function newCycle(id){const p=getP(id),t=isoToJ(todayIso());if(!confirm('آمار این دوره ذخیره بشه و شمارنده‌ی تحویلی‌ها برای ماه بعد صفر بشه؟'))return;
+  p.cycles=p.cycles||[];p.cycles.push({label:MONTHS[t.jm-1],done:dDone(p),total:dTotal(p)});p.deliverables.forEach(d=>d.done=0);save();showProject(id);toast('دوره‌ی جدید شروع شد')}
+function togglePaid(pid,xid,stay){const x=getP(pid).payments.find(a=>a.id===xid);
+  if(x.method==='cheque'){const order=['due','received','paid'];x.status=order[(order.indexOf(x.status)+1)%3]||'due'}else x.status=isPaid(x)?'due':'paid';
+  x.paidDate=isPaid(x)?(x.paidDate||todayIso()):'';save();if(!stay)showProject(pid);if(isPaid(x))toast('💸 ثبت شد: '+moneyT(x.amount))}
+
+/* ================= date picker ================= */
+function dateField(name,iso,allowEmpty=true){
+  const t=isoToJ(todayIso()),j=iso?isoToJ(iso):null;
+  let ys='',ms='',ds='';
+  if(allowEmpty)ds+=`<option value="">روز</option>`;
+  for(let d=1;d<=31;d++)ds+=`<option value="${d}" ${j&&j.jd===d?'selected':''}>${fa(d)}</option>`;
+  if(allowEmpty)ms+=`<option value="">ماه</option>`;
+  MONTHS.forEach((m,i)=>ms+=`<option value="${i+1}" ${j&&j.jm===i+1?'selected':''}>${m}</option>`);
+  if(allowEmpty)ys+=`<option value="">سال</option>`;
+  for(let y=t.jy-2;y<=t.jy+4;y++)ys+=`<option value="${y}" ${j&&j.jy===y?'selected':''}>${fa(y)}</option>`;
+  return`<div class="dp" id="dp-${name}"><select class="in" data-p="d" onchange="dpFill('${name}')">${ds}</select><select class="in" data-p="m" onchange="dpFill('${name}')">${ms}</select><select class="in" data-p="y" onchange="dpFill('${name}')">${ys}</select></div>
+  <div class="row" style="margin-top:4px"><button type="button" class="link" onclick="dpSet('${name}',0)">امروز</button>${allowEmpty?`<button type="button" class="link" style="color:var(--mut)" onclick="dpClear('${name}')">بدون تاریخ</button>`:''}</div>`}
+function dpSels(n){const w=$('dp-'+n);return{d:w.querySelector('[data-p=d]'),m:w.querySelector('[data-p=m]'),y:w.querySelector('[data-p=y]')}}
+function dpFill(n){const s=dpSels(n),t=isoToJ(todayIso());if(s.d.value||s.m.value||s.y.value){if(!s.y.value)s.y.value=t.jy;if(!s.m.value)s.m.value=t.jm;if(!s.d.value)s.d.value=1}}
+function dpSet(n,off){const j=isoToJ(jdnToIso(isoToJdn(todayIso())+off)),s=dpSels(n);s.d.value=j.jd;s.m.value=j.jm;s.y.value=j.jy}
+function dpClear(n){const s=dpSels(n);s.d.value=s.m.value=s.y.value=''}
+function dpRead(n){const s=dpSels(n);if(!s.y.value||!s.m.value||!s.d.value)return'';return jToIso(+s.y.value,+s.m.value,+s.d.value)}
+
+/* ================= project form ================= */
+let F=null;
+function editProject(id){
+  const p=id?getP(id):null;
+  F={id:p?.id||null,category:p?.category||'single',status:p?.status||'active',priority:p?.priority||'normal',deliverables:p?JSON.parse(JSON.stringify(p.deliverables)):[{type:'ریلز جلوی دوربین',count:'',done:0}]};
+  const h=`<h3><span>${p?'ویرایش پروژه':'پروژه‌ی جدید'}</span><button class="x" onclick="${p?`showProject('${p.id}')`:'closeSheet()'}">✕</button></h3>
+  <label class="f"><span>نوع پروژه</span><div class="chips" id="c-cat">${Object.entries(CATS).map(([k,v])=>`<button type="button" data-k="${k}" class="${F.category===k?'on':''}" onclick="pick('cat','${k}')">${v.t}</button>`).join('')}</div></label>
+  <div class="hint" id="cat-hint" style="margin:-6px 0 12px"></div>
+  <label class="f"><span>اسم پروژه</span><input class="in" id="f-title" value="${esc(p?.title||'')}" placeholder="مثلاً پیج اینستاگرام برند فلان"></label>
+  <label class="f"><span>کارفرما / برند</span><input class="in" id="f-client" value="${esc(p?.client||'')}" placeholder="اسم برند یا شخص"></label>
+  <div id="money-box"></div>
+  <label class="f"><span>تحویلی‌ها (چی می‌خواد و چند تا)</span><div id="dl"></div><button type="button" class="link" onclick="addD()">+ آیتم دیگه</button></label>
+  <datalist id="types">${TYPES.map(t=>`<option value="${t}">`).join('')}</datalist>
+  <label class="f"><span>تاریخ شروع</span>${dateField('start',p?.start||(p?'':todayIso()))}</label>
+  <label class="f"><span>ددلاین تحویل</span>${dateField('deadline',p?.deadline||'')}</label>
+  <label class="f"><span>خسارت تأخیر (اگه داره)</span><input class="in" id="f-penalty" value="${esc(p?.penalty||'')}" placeholder="مثلاً روزی ۵۰۰ هزار تومان / ۱۰٪ از کل"></label>
+  <label class="f"><span>اولویت دستی</span><div class="chips" id="c-pri">${[['low','کم'],['normal','معمولی'],['high','مهم']].map(([k,t])=>`<button type="button" data-k="${k}" class="${F.priority===k?'on':''}" onclick="pick('pri','${k}')">${t}</button>`).join('')}</div></label>
+  ${p?`<label class="f"><span>وضعیت</span><div class="chips" id="c-st">${Object.entries(STATUS).map(([k,v])=>`<button type="button" data-k="${k}" class="${F.status===k?'on':''}" onclick="pick('st','${k}')">${v.t}</button>`).join('')}</div></label>`:''}
+  <label class="f"><span>یادداشت</span><textarea class="in" id="f-notes" placeholder="جزئیات قرارداد، لینک بریف، شماره تماس...">${esc(p?.notes||'')}</textarea></label>
+  <button class="btn" onclick="saveProject()">${p?'ذخیره تغییرات':'ساخت پروژه'}</button>`;
+  openSheet(h);renderD();renderMoneyBox(p);
+}
+function pick(group,k){const map={cat:'category',pri:'priority',st:'status'};F[map[group]]=k;document.querySelectorAll('#c-'+group+' button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));if(group==='cat')renderMoneyBox(F.id?getP(F.id):null,true)}
+function renderMoneyBox(p,keep){
+  const prevTotal=keep&&$('f-total')?$('f-total').value:'',prevFee=keep&&$('f-fee')?$('f-fee').value:'';
+  const hints={monthly:'قرارداد ماهیانه: هر ماه مبلغ ثابت و تعداد مشخصی ویدیو. بعد از ساخت، با «ساخت برنامه پرداخت» قسط‌های ماهیانه رو بساز.',single:'تک‌پروژه: مثل کار نمایشگاه یا موزیک ویدیو؛ یه مبلغ کل داره و می‌تونه چند تا تحویلی داشته باشه. پرداخت می‌تونه تاریخ داشته باشه یا نه.',personal:'پروژه‌ی شخصی: کار خودت؛ مبلغ اختیاریه.'};
+  $('cat-hint').textContent=hints[F.category];
+  $('money-box').innerHTML=F.category==='monthly'
+   ?`<label class="f"><span>مبلغ هر ماه (تومان)</span><input class="in" id="f-fee" inputmode="numeric" oninput="moneyInput(this)" value="${prevFee||(p?.monthlyFee?sep(p.monthlyFee):'')}" placeholder="۰"></label>`
+   :`<label class="f"><span>مبلغ کل قرارداد (تومان)${F.category==='personal'?' — اختیاری':''}</span><input class="in" id="f-total" inputmode="numeric" oninput="moneyInput(this)" value="${prevTotal||(p?.total?sep(p.total):'')}" placeholder="۰"></label>`;
+}
+function syncD(){document.querySelectorAll('#dl .drow').forEach((r,i)=>{F.deliverables[i].type=r.querySelector('.ty').value;F.deliverables[i].count=num(r.querySelector('.ct').value)})}
+function renderD(){$('dl').innerHTML=F.deliverables.map((d,i)=>`<div class="drow"><input class="in ty" list="types" value="${esc(d.type)}" placeholder="نوع کار"><input class="in sm ct" inputmode="numeric" value="${d.count?fa(d.count):''}" placeholder="تعداد"><button type="button" class="del" onclick="syncD();F.deliverables.splice(${i},1);renderD()">✕</button></div>`).join('')}
+function addD(){syncD();F.deliverables.push({type:'',count:'',done:0});renderD()}
+function saveProject(){
+  syncD();const title=$('f-title').value.trim();if(!title){toast('اسم پروژه رو بنویس');return}
+  const p=F.id?getP(F.id):{id:uid(),payments:[],cycles:[],createdAt:todayIso()};
+  Object.assign(p,{title,client:$('f-client').value.trim(),category:F.category,status:F.status,priority:F.priority,
+    start:dpRead('start'),deadline:dpRead('deadline'),penalty:$('f-penalty').value.trim(),notes:$('f-notes').value.trim(),
+    deliverables:F.deliverables.filter(d=>d.type.trim()).map(d=>({type:d.type.trim(),count:+d.count||0,done:Math.min(+d.done||0,+d.count||0)}))});
+  if(F.category==='monthly')p.monthlyFee=num($('f-fee').value);else p.total=num($('f-total').value);
+  const isNew=!F.id;if(isNew)DB.projects.push(p);save();
+  if(isNew&&(p.total||p.monthlyFee)){toast('پروژه ساخته شد ✨');planPayments(p.id)}else showProject(p.id);
+}
+
+/* ================= payments ================= */
+let PF=null;
+function editPayment(pid,xid){
+  const p=getP(pid),x=xid?p.payments.find(a=>a.id===xid):null;
+  PF={method:x?.method||'cash',status:x?.status||'due'};
+  openSheet(`<h3><span>${x?'ویرایش پرداخت':'پرداخت جدید'}</span><button class="x" onclick="showProject('${pid}')">✕</button></h3>
+  <label class="f"><span>عنوان</span><input class="in" id="x-label" value="${esc(x?.label||'')}" placeholder="پیش‌پرداخت / قسط دوم / تسویه"></label>
+  <label class="f"><span>مبلغ (تومان)</span><input class="in" id="x-amount" inputmode="numeric" oninput="moneyInput(this)" value="${x?sep(x.amount):(p.category!=='monthly'&&p.total>pScheduled(p)?sep(p.total-pScheduled(p)):'')}"></label>
+  <label class="f"><span>روش پرداخت</span><div class="chips" id="c-m">${Object.entries(METHOD).map(([k,t])=>`<button type="button" data-k="${k}" class="${PF.method===k?'on':''}" onclick="pickM('${k}')">${t}</button>`).join('')}</div></label>
+  <label class="f"><span>تاریخ سررسید</span>${dateField('due',x?x.due:'')}<div class="hint">اگه تاریخ مشخصی نداره خالی بذار؛ تو بخش «طلب‌های بدون تاریخ» نشون داده می‌شه.</div></label>
+  <div id="cq" style="display:${PF.method==='cheque'?'block':'none'}"><div class="btns"><label class="f"><span>شماره چک</span><input class="in" id="x-no" inputmode="numeric" value="${esc(x?.chequeNo||'')}"></label><label class="f"><span>بانک</span><input class="in" id="x-bank" value="${esc(x?.bank||'')}"></label></div></div>
+  <label class="f"><span>وضعیت</span><div class="chips" id="c-s"></div></label>
+  <label class="f" id="pd-wrap"><span>تاریخ دریافت</span>${dateField('paid',x?.paidDate||todayIso())}</label>
+  <label class="f"><span>یادداشت</span><input class="in" id="x-note" value="${esc(x?.note||'')}"></label>
+  <button class="btn" onclick="savePayment('${pid}','${xid||''}')">ذخیره</button>
+  ${x?`<button class="btn danger" onclick="delPayment('${pid}','${xid}')">حذف این پرداخت</button>`:''}`);
+  renderPS();
+}
+function pickM(k){PF.method=k;if(k==='cash'&&['received','bounced'].includes(PF.status))PF.status='due';document.querySelectorAll('#c-m button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));$('cq').style.display=k==='cheque'?'block':'none';renderPS()}
+function renderPS(){const opts=PF.method==='cheque'?['due','received','paid','bounced']:['due','paid'];const lbl={due:PF.method==='cheque'?'هنوز چک رو نگرفتم':'پرداخت‌نشده',received:'چک دستمه (منتظر سررسید)',paid:PF.method==='cheque'?'پاس شد':'پرداخت شد',bounced:'برگشتی'};
+  $('c-s').innerHTML=opts.map(k=>`<button type="button" class="${PF.status===k?'on':''}" onclick="PF.status='${k}';renderPS()">${lbl[k]}</button>`).join('');$('pd-wrap').style.display=PF.status==='paid'?'block':'none'}
+function savePayment(pid,xid){const p=getP(pid);const amount=num($('x-amount').value);if(!amount){toast('مبلغ رو وارد کن');return}
+  const x=xid?p.payments.find(a=>a.id===xid):{id:uid()};
+  Object.assign(x,{label:$('x-label').value.trim(),amount,method:PF.method,due:dpRead('due'),status:PF.status,paidDate:PF.status==='paid'?(dpRead('paid')||todayIso()):'',chequeNo:PF.method==='cheque'?$('x-no').value.trim():'',bank:PF.method==='cheque'?$('x-bank').value.trim():'',note:$('x-note').value.trim()});
+  if(!xid)p.payments.push(x);save();showProject(pid)}
+function delPayment(pid,xid){if(!confirm('حذف بشه؟'))return;const p=getP(pid);p.payments=p.payments.filter(a=>a.id!==xid);save();showProject(pid)}
+
+/* ---- plan generator ---- */
+let PL=null;
+function planPayments(pid){
+  const p=getP(pid),paid=pPaid(p),m=p.category==='monthly';
+  PL={method:'cash',mode:m?'monthly':'parts'};
+  const t=isoToJ(todayIso());
+  openSheet(`<h3><span>برنامه پرداخت</span><button class="x" onclick="showProject('${pid}')">✕</button></h3>
+  <div class="hint" style="margin-bottom:12px">${m?'قسط‌های ماهیانه رو یکجا بساز.':`از مبلغ کل ${moneyT(p.total||0)}${paid?`، ${moneyT(paid)} دریافت شده و`:''} ${moneyT(Math.max(0,(p.total||0)-paid))} مونده.`} پرداخت‌های پرداخت‌نشده‌ی قبلی جایگزین می‌شن؛ پرداخت‌شده‌ها دست نمی‌خورن.</div>
+  ${m?`<div class="btns"><label class="f"><span>مبلغ هر ماه</span><input class="in" id="pl-fee" inputmode="numeric" oninput="moneyInput(this)" value="${p.monthlyFee?sep(p.monthlyFee):''}"></label>
+   <label class="f"><span>چند ماه؟</span><input class="in" id="pl-n" inputmode="numeric" value="${fa(6)}"></label></div>
+   <label class="f"><span>اولین سررسید</span>${dateField('pl-first',jToIso(t.jy,t.jm,Math.min(30,t.jd)),false)}<div class="hint">بقیه‌ی ماه‌ها همین روز از ماه شمسی تنظیم می‌شن.</div></label>`
+  :`<label class="f"><span>نوع برنامه</span><div class="chips" id="c-mode">${[['parts','پیش‌پرداخت + قسط'],['once','یکجا با تاریخ'],['undated','بدون تاریخ (هر وقت داد)']].map(([k,tt])=>`<button type="button" data-k="${k}" class="${PL.mode===k?'on':''}" onclick="PL.mode='${k}';document.querySelectorAll('#c-mode button').forEach(b=>b.classList.toggle('on',b.dataset.k==='${k}'));plModeUI()">${tt}</button>`).join('')}</div></label>
+   <div id="pl-parts"><div class="btns"><label class="f"><span>پیش‌پرداخت (تومان)</span><input class="in" id="pl-pre" inputmode="numeric" oninput="moneyInput(this)" placeholder="مثلاً ۳۰٪"></label><label class="f"><span>تعداد قسط بعدش</span><input class="in" id="pl-n" inputmode="numeric" value="${fa(2)}"></label></div>
+   <div class="chips" style="margin:-4px 0 12px">${[30,40,50].map(v=>`<button type="button" onclick="$('pl-pre').value=sep(Math.round(${Math.max(0,(p.total||0)-paid)}*${v/100}/1000)*1000)">${fa(v)}٪</button>`).join('')}</div>
+   <label class="f"><span>تاریخ پیش‌پرداخت</span>${dateField('pl-pre-d',todayIso())}</label>
+   <div class="btns"><label class="f"><span>فاصله‌ی قسط‌ها (ماه)</span><input class="in" id="pl-int" inputmode="numeric" value="${fa(1)}"></label><div></div></div>
+   <label class="f"><span>اولین قسط</span>${dateField('pl-first',addJMonths(todayIso(),1),false)}</label></div>
+   <div id="pl-once"><label class="f"><span>تاریخ پرداخت</span>${dateField('pl-once-d',addJMonths(todayIso(),1),false)}</label></div>`}
+  <label class="f"><span>روش</span><div class="chips" id="c-plm">${Object.entries(METHOD).map(([k,tt])=>`<button type="button" data-k="${k}" class="${PL.method===k?'on':''}" onclick="PL.method='${k}';document.querySelectorAll('#c-plm button').forEach(b=>b.classList.toggle('on',b.dataset.k==='${k}'))">${tt}</button>`).join('')}</div></label>
+  <button class="btn" onclick="applyPlan('${pid}')">ساخت برنامه</button>
+  <button class="btn ghost" onclick="showProject('${pid}')">فعلاً نه</button>`);
+  if(!m)plModeUI();
+}
+function plModeUI(){$('pl-parts').style.display=PL.mode==='parts'?'block':'none';$('pl-once').style.display=PL.mode==='once'?'block':'none'}
+function applyPlan(pid){
+  const p=getP(pid),keep=p.payments.filter(x=>x.status!=='due'),out=[],mk=(label,amount,due)=>({id:uid(),label,amount,method:PL.method,due,status:'due',paidDate:'',chequeNo:'',bank:'',note:''});
+  const ORD=['اول','دوم','سوم','چهارم','پنجم','ششم','هفتم','هشتم','نهم','دهم','یازدهم','دوازدهم'];
+  if(p.category==='monthly'){
+    const fee=num($('pl-fee').value),n=Math.min(36,num($('pl-n').value)||1),first=dpRead('pl-first');if(!fee){toast('مبلغ ماهیانه رو بنویس');return}
+    p.monthlyFee=fee;const day=isoToJ(first).jd;
+    for(let i=0;i<n;i++){const d=addJMonths(first,i,day);const j=isoToJ(d);out.push(mk('ماهیانه '+MONTHS[j.jm-1],fee,d))}
+  }else{
+    const rest=Math.max(0,(p.total||0)-keep.reduce((a,x)=>a+x.amount,0));if(!rest){toast('مبلغی برای برنامه‌ریزی نمونده');return}
+    if(PL.mode==='undated')out.push(mk('تسویه',rest,''));
+    else if(PL.mode==='once')out.push(mk('تسویه',rest,dpRead('pl-once-d')));
+    else{const pre=Math.min(rest,num($('pl-pre').value)),n=Math.max(0,Math.min(24,num($('pl-n').value))),iv=Math.max(1,num($('pl-int').value)||1),first=dpRead('pl-first');
+      if(pre)out.push(mk('پیش‌پرداخت',pre,dpRead('pl-pre-d')));
+      const left=rest-pre;if(left>0){const k=Math.max(1,n),each=Math.floor(left/k/1000)*1000;
+        for(let i=0;i<k;i++){const amt=i===k-1?left-each*(k-1):each;out.push(mk(k===1?'تسویه':'قسط '+(ORD[i]||fa(i+1)),amt,addJMonths(first,i*iv)))}}}
+  }
+  p.payments=[...keep,...out];save();showProject(pid);toast(`${fa(out.length)} پرداخت ساخته شد`);
+}
+
+/* ================= payments view ================= */
+let payFilter='upcoming';
+function renderPayments(){
+  let list=allPayments();
+  const F={upcoming:x=>!isPaid(x)&&x.status!=='bounced',overdue:x=>!isPaid(x)&&x.due&&daysUntil(x.due)<0,cheque:x=>x.method==='cheque'&&!isPaid(x),paid:x=>isPaid(x)};
+  list=list.filter(F[payFilter]);
+  let h=`<div class="seg">${[['upcoming','سررسیدها'],['overdue','معوق'],['cheque','چک‌ها'],['paid','دریافتی‌ها']].map(([k,t])=>`<button class="${payFilter===k?'on':''}" onclick="payFilter='${k}';render()">${t}</button>`).join('')}</div>`;
+  const sum=list.reduce((a,x)=>a+x.amount,0);
+  h+=`<div class="card row"><span class="mut">جمع این لیست</span><b class="amt">${money(sum)}</b></div>`;
+  if(payFilter==='paid')list.sort((a,b)=>(b.paidDate||'')<(a.paidDate||'')?-1:1);else list.sort((a,b)=>(a.due||'9999')<(b.due||'9999')?-1:1);
+  const groups={};list.forEach(x=>{const d=payFilter==='paid'?x.paidDate:x.due;const k=d?jKey(d):0;(groups[k]=groups[k]||[]).push(x)});
+  const keys=Object.keys(groups).map(Number);
+  if(!list.length)h+=`<div class="empty"><div class="e">🗓️</div>چیزی اینجا نیست.</div>`;
+  keys.forEach(k=>{const g=groups[k];h+=`<h2>${k?jKeyLabel(k):'بدون تاریخ'} <span class="mut">${sep(g.reduce((a,x)=>a+x.amount,0))}</span></h2><div class="card" style="padding:4px 14px">`;
+    g.forEach(x=>{const d=payFilter==='paid'?x.paidDate:x.due,od=!isPaid(x)&&x.due&&daysUntil(x.due)<0;
+      h+=`<div class="pay"><button class="chk ${isPaid(x)?'on':x.status==='received'?'half':''}" onclick="togglePaid('${x.p.id}','${x.id}',1)">${isPaid(x)?'✓':x.status==='received'?'🧾':''}</button>
+      <div style="flex:1;min-width:0" onclick="showProject('${x.p.id}')"><div class="row"><b class="t" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.p.title)}</b><span class="amt">${sep(x.amount)}</span></div>
+      <div class="mut">${esc(x.label||'پرداخت')} · ${x.method==='cheque'?'چک':'نقدی'} · <span style="color:${od?'#fca5a5':'inherit'}">${d?fmtDate(d)+(isPaid(x)?'':' · '+rel(d)):'هر وقت داد'}</span>${x.status==='received'?' · دستمه':''}</div></div></div>`});
+    h+=`</div>`});
+  if(payFilter==='upcoming'&&list.some(x=>x.due))h+=`<button class="btn ghost" onclick="icsAll()">📅 همه‌ی سررسیدها رو به تقویم آیفون اضافه کن</button>`;
+  $('v-payments').innerHTML=h;
+}
+
+/* ================= income ================= */
+let incKey=null;
+function renderIncome(){
+  if(!incKey)incKey=jKey(todayIso());
+  const all=allPayments(),inMonth=x=>x.paidDate&&jKey(x.paidDate)===incKey;
+  const rec=all.filter(x=>isPaid(x)&&inMonth(x)).sort((a,b)=>a.paidDate<b.paidDate?-1:1);
+  const recSum=rec.reduce((a,x)=>a+x.amount,0);
+  const exp=all.filter(x=>!isPaid(x)&&x.due&&jKey(x.due)===incKey),expSum=exp.reduce((a,x)=>a+x.amount,0);
+  const newP=DB.projects.filter(p=>(p.start||p.createdAt)&&jKey(p.start||p.createdAt)===incKey),newSum=newP.reduce((a,p)=>a+(p.category==='monthly'?(p.monthlyFee||0):pTotal(p)),0);
+  const byCat={monthly:0,single:0,personal:0};rec.forEach(x=>byCat[x.p.category]+=x.amount);
+  const bars=[];for(let i=-5;i<=0;i++){const k=jKeyShift(incKey,i);bars.push({k,v:all.filter(x=>isPaid(x)&&x.paidDate&&jKey(x.paidDate)===k).reduce((a,x)=>a+x.amount,0)})}
+  const mx=Math.max(1,...bars.map(b=>b.v));
+  const yearSum=all.filter(x=>isPaid(x)&&x.paidDate&&Math.floor(jKey(x.paidDate)/100)===Math.floor(incKey/100)).reduce((a,x)=>a+x.amount,0);
+  let h=`<div class="mnav"><button class="iconbtn" onclick="incKey=jKeyShift(incKey,-1);render()">›</button><b>${jKeyLabel(incKey)}</b><button class="iconbtn" onclick="incKey=jKeyShift(incKey,1);render()">‹</button></div>
+  <div class="card hero"><div class="lbl">درآمد دریافت‌شده‌ی این ماه</div><div class="big">${moneyT(recSum)}</div>
+   <div class="row" style="font-size:12.5px"><span>منتظر دریافت این ماه: ${moneyT(expSum)}</span></div></div>
+  <div class="grid2"><div class="stat"><span class="mut">قراردادهای جدید این ماه</span><b>${sep(newSum)}</b><span class="mut">${fa(newP.length)} پروژه</span></div>
+   <div class="stat"><span class="mut">جمع سال ${fa(Math.floor(incKey/100))}</span><b>${sep(yearSum)}</b></div></div>
+  <div class="card"><div class="mut">۶ ماه اخیر</div><div class="bars">${bars.map(b=>`<div><span>${b.v?sep(Math.round(b.v/1e6))+'م':''}</span><i class="${b.k===incKey?'cur':''}" style="height:${b.v/mx*100}%"></i><span>${MONTHS[b.k%100-1]}</span></div>`).join('')}</div><div class="hint" style="margin-top:6px">اعداد بالای ستون‌ها به میلیون تومانه</div></div>
+  <div class="card">${Object.entries(byCat).map(([k,v])=>`<div class="row" style="margin-bottom:8px"><span><span class="dot" style="display:inline-block;background:${CATS[k].col};margin-left:6px"></span>${CATS[k].t}</span><b>${sep(v)}</b></div><div class="bar dark" style="height:5px;margin-bottom:10px"><i style="width:${recSum?v/recSum*100:0}%;background:${CATS[k].col}"></i></div>`).join('')}</div>`;
+  h+=`<h2>دریافتی‌های ${MONTHS[incKey%100-1]}</h2><div class="card" style="padding:4px 14px">`;
+  if(!rec.length)h+=`<div class="empty" style="padding:14px">این ماه هنوز دریافتی ثبت نشده</div>`;
+  rec.forEach(x=>h+=`<div class="item" onclick="showProject('${x.p.id}')"><div class="grow"><div class="t">${esc(x.p.title)}</div><div class="mut">${esc(x.label||'پرداخت')} · ${fmtDate(x.paidDate)}</div></div><span class="amt" style="color:#86efac">+${sep(x.amount)}</span></div>`);
+  h+=`</div>`;
+  if(exp.length){h+=`<h2>منتظر دریافت در ${MONTHS[incKey%100-1]}</h2><div class="card" style="padding:4px 14px">`;exp.forEach(x=>h+=`<div class="item" onclick="showProject('${x.p.id}')"><div class="grow"><div class="t">${esc(x.p.title)}</div><div class="mut">${fmtDate(x.due)} · ${rel(x.due)}</div></div><span class="amt">${sep(x.amount)}</span></div>`);h+=`</div>`}
+  $('v-income').innerHTML=h;
+}
+
+/* ================= calendar (.ics) ================= */
+function icsEsc(s){return String(s).replace(/[\\;,]/g,m=>'\\'+m).replace(/\n/g,'\\n')}
+function icsEvent(uidv,iso,title,desc){const d=iso.replace(/-/g,''),n=jdnToIso(isoToJdn(iso)+1).replace(/-/g,''),rd=DB.settings.remindDays??1;
+  const st=new Date().toISOString().replace(/[-:]/g,'').split('.')[0]+'Z';
+  return['BEGIN:VEVENT','UID:'+uidv+'@cutx-studio','DTSTAMP:'+st,'DTSTART;VALUE=DATE:'+d,'DTEND;VALUE=DATE:'+n,'SUMMARY:'+icsEsc(title),'DESCRIPTION:'+icsEsc(desc),
+   ...(rd>0?['BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc(title),`TRIGGER:-PT${rd*24-9}H`,'END:VALARM']:[]),
+   'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc(title),'TRIGGER:PT9H','END:VALARM','END:VEVENT']}
+function icsDownload(events,name){
+  const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//CutX Studio//FA','CALSCALE:GREGORIAN',...events.flat(),'END:VCALENDAR'].join('\r\n');
+  const file=new File([ics],name+'.ics',{type:'text/calendar'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file]}).catch(()=>{});return}
+  location.href='data:text/calendar;charset=utf-8,'+encodeURIComponent(ics);
+}
+const payTitle=(p,x)=>`💰 ${p.title} — ${x.label||'پرداخت'} (${moneyT(x.amount)})`;
+function icsOne(pid,xid){const p=getP(pid),x=p.payments.find(a=>a.id===xid);icsDownload([icsEvent(x.id,x.due,payTitle(p,x),(x.method==='cheque'?'چک ':'نقدی ')+(x.chequeNo||'')+' '+(x.bank||''))],'payment')}
+function icsDeadline(pid){const p=getP(pid);icsDownload([icsEvent('dl-'+p.id,p.deadline,`⏳ ددلاین ${p.title}`,p.penalty?'خسارت تأخیر: '+p.penalty:'')],'deadline')}
+function icsAll(){const ev=[];DB.projects.forEach(p=>{p.payments.filter(x=>!isPaid(x)&&x.due&&daysUntil(x.due)>=0).forEach(x=>ev.push(icsEvent(x.id,x.due,payTitle(p,x),'')));if(p.status==='active'&&p.deadline&&daysUntil(p.deadline)>=0)ev.push(icsEvent('dl-'+p.id,p.deadline,`⏳ ددلاین ${p.title}`,p.penalty||''))});
+  if(!ev.length){toast('سررسید آینده‌ای نیست');return}icsDownload(ev,'cutx-studio')}
+
+/* ================= settings ================= */
+function openSettings(){
+  openSheet(`<h3><span>تنظیمات</span><button class="x" onclick="closeSheet()">✕</button></h3>
+  <div class="card"><b>🔔 یادآوری سررسیدها</b><div class="hint" style="margin:8px 0">آیفون به اپ‌های وب آفلاین اجازه‌ی نوتیفیکیشن زمان‌بندی‌شده نمی‌ده؛ برای همین سررسیدها و ددلاین‌ها رو به <b>تقویم آیفون</b> اضافه می‌کنیم تا خود گوشی سر وقت یادآوری کنه. هر بار برنامه‌ی جدید ساختی دوباره این دکمه رو بزن.</div>
+   <label class="f"><span>چند روز قبل یادم بنداز؟</span><div class="chips" id="c-rd">${[0,1,2,3].map(d=>`<button type="button" class="${(DB.settings.remindDays??1)===d?'on':''}" onclick="DB.settings.remindDays=${d};save();openSettings()">${d?fa(d)+' روز قبل':'همون روز'}</button>`).join('')}</div></label>
+   <button class="btn" onclick="icsAll()">📅 افزودن همه به تقویم</button></div>
+  <div class="card"><b>💾 پشتیبان</b><div class="hint" style="margin:8px 0">اطلاعات فقط روی همین گوشی ذخیره می‌شه. هر چند وقت یه بار پشتیبان بگیر و تو Files یا تلگرام نگه دار.</div>
+   <div class="btns"><button class="btn ghost" onclick="exportData()">⬆️ خروجی گرفتن</button><button class="btn ghost" onclick="$('importFile').click()">⬇️ بازیابی</button></div></div>
+  <div class="card"><b>نصب روی آیفون</b><div class="hint" style="margin-top:8px">تو Safari دکمه‌ی Share ← Add to Home Screen. بعدش کاملاً آفلاین کار می‌کنه.</div></div>
+  <button class="btn danger" onclick="if(confirm('همه‌ی اطلاعات پاک بشه؟ این کار برگشت نداره.')){DB={projects:[],settings:{remindDays:1}};save();closeSheet()}">پاک کردن همه‌ی اطلاعات</button>
+  <div class="hint" style="text-align:center;margin-top:12px">کاتیکس استودیو · نسخه ۱</div>`);
+}
+function exportData(){const t=isoToJ(todayIso());const file=new File([JSON.stringify(DB,null,1)],`cutx-backup-${t.jy}-${pad(t.jm)}-${pad(t.jd)}.json`,{type:'application/json'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file]}).catch(()=>{});return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;a.click()}
+function importData(inp){const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.projects)throw 0;if(confirm(`${fa(d.projects.length)} پروژه بازیابی بشه؟ اطلاعات فعلی جایگزین می‌شه.`)){DB=d;DB.settings=DB.settings||{remindDays:1};save();closeSheet();toast('بازیابی شد ✅')}}catch(e){toast('فایل پشتیبان معتبر نیست')}inp.value=''};r.readAsText(f)}
+
+/* ================= boot ================= */
+(function(){const t=isoToJ(todayIso());$('hsub').textContent=`پروژه‌های محتوا · ${fa(t.jd)} ${MONTHS[t.jm-1]} ${fa(t.jy)}`})();
+render();
+setTimeout(()=>{const od=allPayments().filter(x=>!isPaid(x)&&x.due&&daysUntil(x.due)<=0&&x.status!=='received').length;if(od)toast(`⏰ ${fa(od)} پرداخت امروز یا معوقه داری`)},600);
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
