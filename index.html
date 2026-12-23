@@ -131,6 +131,7 @@ textarea.in{min-height:70px;resize:vertical}
 .sw.on .tg{background:var(--grad);border-color:transparent}.sw.on .tg:after{right:23px;background:#fff}
 .qa{display:flex;gap:6px;margin-top:10px}.qa button{flex:1;border:1px solid var(--line);background:var(--card2);border-radius:10px;padding:8px 4px;font-size:12.5px;cursor:pointer}
 .qa button.done{background:#22c55e22;border-color:#22c55e55;color:#86efac}
+.mhint{font-size:12px;color:#c4b5fd;margin-top:5px}
 .note{background:var(--card2);border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.8;white-space:pre-wrap}
 </style>
 </head>
@@ -207,7 +208,11 @@ const $=id=>document.getElementById(id);
 function fmtDate(iso){if(!iso)return'بدون تاریخ';const j=isoToJ(iso);return`${fa(j.jd)} ${MONTHS[j.jm-1]} ${fa(j.jy)}`}
 function rel(iso){if(!iso)return'';const d=daysUntil(iso);if(d===0)return'امروز';if(d===1)return'فردا';if(d===-1)return'دیروز';return d>0?`${fa(d)} روز دیگه`:`${fa(-d)} روز گذشته`}
 function toast(msg){const t=$('toast');t.textContent=msg;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',2200)}
-function moneyInput(el){const p=el.selectionStart,l=el.value.length;const v=num(el.value);el.value=v?sep(v):'';try{const np=p+(el.value.length-l);el.setSelectionRange(np,np)}catch(e){}}
+function moneyWords(n){if(!n)return'';const w=n>=1e9?[n/1e9,'میلیارد']:n>=1e6?[n/1e6,'میلیون']:n>=1e3?[n/1e3,'هزار']:[n,''];
+  let t=fa(String(Math.round(w[0]*100)/100)).replace('.','٫')+' '+w[1]+' تومان';if(n<100000)t+=' — ⚠️ خیلی کمه؛ صفرها رو چک کن';return t}
+function moneyHint(el){const h=el&&el.nextElementSibling;if(h&&h.classList.contains('mhint'))h.textContent=moneyWords(num(el.value))}
+function refreshHints(){document.querySelectorAll('.mhint').forEach(h=>moneyHint(h.previousElementSibling))}
+function moneyInput(el){const p=el.selectionStart,l=el.value.length;const v=num(el.value);el.value=v?sep(v):'';moneyHint(el);try{const np=p+(el.value.length-l);el.setSelectionRange(np,np)}catch(e){}}
 
 /* ================= data ================= */
 const KEY='cutx-studio-v1';
@@ -226,18 +231,23 @@ const PSTAT={due:'پرداخت‌نشده',received:'چک دستمه',paid:'پر
 
 const getP=id=>DB.projects.find(p=>p.id===id);
 const isPaid=x=>x.status==='paid';
-function pTotal(p){const s=p.payments.reduce((a,x)=>a+x.amount,0);return p.category==='monthly'?s:Math.max(p.total||0,s)}
+const isPV=p=>p.category!=='monthly'&&p.billing==='perVideo';
+const isPre=x=>x.kind==='prepay'||x.label==='پیش‌پرداخت';
+const vidCount=p=>p.deliverables.reduce((a,d)=>a+(+d.done||0),0);
+const pBase=p=>isPV(p)?(p.rate||0)*vidCount(p):(p.total||0);
+function pTotal(p){const s=p.payments.reduce((a,x)=>a+x.amount,0);return p.category==='monthly'?s:Math.max(pBase(p),s)}
+const unschedOf=p=>p.category==='monthly'?0:Math.max(0,pBase(p)-p.payments.reduce((a,x)=>a+x.amount,0));
 const pPaid=p=>p.payments.filter(isPaid).reduce((a,x)=>a+x.amount,0);
 const pScheduled=p=>p.payments.reduce((a,x)=>a+x.amount,0);
-const dTotal=p=>p.deliverables.reduce((a,d)=>a+(+d.count||0),0);
-const dDone=p=>p.deliverables.reduce((a,d)=>a+Math.min(+d.done||0,+d.count||0),0);
+const dTotal=p=>isPV(p)?0:p.deliverables.reduce((a,d)=>a+(+d.count||0),0);
+const dDone=p=>isPV(p)?vidCount(p):p.deliverables.reduce((a,d)=>a+Math.min(+d.done||0,+d.count||0),0);
 function allPayments(){const out=[];DB.projects.forEach(p=>p.payments.forEach(x=>out.push({...x,p})));return out}
 
 /* ================= priority ================= */
 const LV=[{t:'آرام',c:'ok',col:'#22c55e'},{t:'عادی',c:'info',col:'#38bdf8'},{t:'بالا',c:'warn',col:'#eab308'},{t:'فوری',c:'hot',col:'#f97316'},{t:'بحرانی',c:'bad',col:'#ef4444'}];
 function priority(p){
   if(p.status!=='active')return null;
-  const tot=dTotal(p),done=dDone(p),rem=tot-done,reasons=[];let lvl=1,dl=null;
+  const tot=dTotal(p),done=dDone(p),rem=Math.max(0,tot-done),reasons=[];let lvl=1,dl=null;
   let deadline=p.deadline,start=p.start;
   if(!deadline&&p.category==='monthly'){const t=isoToJ(todayIso());deadline=jToIso(t.jy,t.jm,jMonthLen(t.jy,t.jm));start=jToIso(t.jy,t.jm,1)}
   if(deadline){
@@ -247,14 +257,14 @@ function priority(p){
     else{
       const pace=rem/Math.max(dl,1);
       if(dl<=2)lvl=3;else if(pace>=1)lvl=3;else if(dl<=7||pace>=.5)lvl=2;else lvl=1;
-      reasons.push(dl===0?'ددلاین امروزه':`${fa(dl)} روز تا ددلاین`+(rem>0?` · ${fa(rem)} کار مونده`:''));
+      reasons.push(dl===0?'ددلاین امروزه':`${fa(dl)} روز تا ددلاین`+(rem>0?` • ${fa(rem)} کار مونده`:''));
       if(start&&tot>0){const S=isoToJdn(start),E=isoToJdn(deadline),N=isoToJdn(todayIso());
         if(E>S&&N>S){const exp=Math.min(tot,Math.floor(tot*(N-S)/(E-S)));
           if(done<exp){lvl=Math.min(4,Math.max(lvl,2)+(exp-done>=Math.max(2,tot*.25)?1:0));reasons.unshift(`از برنامه عقبی: الان باید ${fa(exp)} تا آماده بود، ${fa(done)} تا شده`)}}}
     }
   }else{
     if(tot>0&&rem<=0){lvl=0;reasons.push('همه‌ی کارها تحویل شده')}
-    else reasons.push(rem>0?`${fa(rem)} کار مونده · ددلاین نداره`:'ددلاین نداره');
+    else reasons.push(rem>0?`${fa(rem)} کار مونده • ددلاین نداره`:'ددلاین نداره');
   }
   if(p.priority==='high'&&lvl>0){lvl=Math.min(4,lvl+1);reasons.push('اولویت دستی: مهم')}
   if(p.priority==='low'&&lvl>0&&lvl<4)lvl=Math.max(1,lvl-1);
@@ -280,7 +290,7 @@ function renderDash(){
   const cheques=pays.filter(x=>x.status==='received');
   const undated=pays.filter(x=>!x.due&&!x.p.oneOff);
   const unscheduled=DB.projects.reduce((a,p)=>a+(p.category!=='monthly'?Math.max(0,(p.total||0)-pScheduled(p)):0),0);
-  const dRem=DB.projects.filter(p=>p.status==='active').reduce((a,p)=>a+dTotal(p)-dDone(p),0);
+  const dRem=DB.projects.filter(p=>p.status==='active').reduce((a,p)=>a+Math.max(0,dTotal(p)-dDone(p)),0);
   const mk=jKey(todayIso());
   const monthIn=allPayments().filter(x=>isPaid(x)&&x.paidDate&&jKey(x.paidDate)===mk).reduce((a,x)=>a+x.amount,0);
   const pr=DB.projects.map(p=>({p,r:priority(p)})).filter(x=>x.r).sort((a,b)=>b.r.score-a.r.score);
@@ -295,21 +305,21 @@ function renderDash(){
     <div class="stat" onclick="payFilter='cheque';go('payments')"><span class="mut">چک‌های دستم</span><b>${fa(cheques.length)} <small class="mut">${cheques.length?'· '+sep(cheques.reduce((a,x)=>a+x.amount,0)):''}</small></b></div>
   </div>`;
   if(overdue.length||soon.length){h+=`<h2>هشدارها</h2>`;
-    overdue.forEach(x=>h+=`<div class="alert bad" onclick="showProject('${x.p.id}')"><span>⏰</span><div class="grow" style="flex:1"><b>${esc(x.p.title)}</b><div class="mut">${esc(x.label||'پرداخت')} · ${rel(x.due)}</div></div><span class="amt">${sep(x.amount)}</span></div>`);
-    soon.forEach(x=>h+=`<div class="alert warn" onclick="showProject('${x.p.id}')"><span>${x.method==='cheque'?'🧾':'💰'}</span><div style="flex:1"><b>${esc(x.p.title)}</b><div class="mut">${esc(x.label||'پرداخت')} · ${rel(x.due)} · ${fmtDate(x.due)}</div></div><span class="amt">${sep(x.amount)}</span></div>`);}
+    overdue.forEach(x=>h+=`<div class="alert bad" onclick="showProject('${x.p.id}')"><span>⏰</span><div class="grow" style="flex:1"><b>${esc(x.p.title)}</b><div class="mut">${esc(x.label||'پرداخت')} • ${rel(x.due)}</div></div><span class="amt">${sep(x.amount)}</span></div>`);
+    soon.forEach(x=>h+=`<div class="alert warn" onclick="showProject('${x.p.id}')"><span>${x.method==='cheque'?'🧾':'💰'}</span><div style="flex:1"><b>${esc(x.p.title)}</b><div class="mut">${esc(x.label||'پرداخت')} • ${rel(x.due)} • ${fmtDate(x.due)}</div></div><span class="amt">${sep(x.amount)}</span></div>`);}
   const ones=DB.projects.filter(p=>p.oneOff&&p.status!=='done');
   if(ones.length){h+=`<h2>⚡ تک‌کارها <button class="link" onclick="projPanel='oneoff';go('projects')">همه ←</button></h2>`;ones.sort((a,b)=>(priority(b)?.score||0)-(priority(a)?.score||0)).slice(0,4).forEach(p=>h+=oneCard(p))}
   const prL=pr.filter(x=>!x.p.oneOff);
   if(prL.length){h+=`<h2>📁 اولویت پروژه‌ها <span class="mut">کدوم رو اول برسونی</span></h2><div class="card" style="padding:4px 14px">`;
-    prL.slice(0,6).forEach((x,i)=>{const L=LV[x.r.lvl];h+=`<div class="prio" onclick="showProject('${x.p.id}')"><div class="rank" style="background:${L.col}22;color:${L.col}">${fa(i+1)}</div><div style="flex:1;min-width:0"><div class="row"><b class="t">${esc(x.p.title)}</b><span class="tag ${L.c}">${L.t}</span></div><div class="mut" style="margin-top:3px;line-height:1.7">${x.r.reasons.map(esc).join(' · ')}</div>${dTotal(x.p)?`<div class="bar dark" style="margin-top:7px;height:5px"><i style="width:${dDone(x.p)/dTotal(x.p)*100}%"></i></div>`:''}</div></div>`});
+    prL.slice(0,6).forEach((x,i)=>{const L=LV[x.r.lvl];h+=`<div class="prio" onclick="showProject('${x.p.id}')"><div class="rank" style="background:${L.col}22;color:${L.col}">${fa(i+1)}</div><div style="flex:1;min-width:0"><div class="row"><b class="t">${esc(x.p.title)}</b><span class="tag ${L.c}">${L.t}</span></div><div class="mut" style="margin-top:3px;line-height:1.7">${x.r.reasons.map(esc).join(' • ')}</div>${dTotal(x.p)?`<div class="bar dark" style="margin-top:7px;height:5px"><i style="width:${dDone(x.p)/dTotal(x.p)*100}%"></i></div>`:''}</div></div>`});
     h+=`</div>`}
-  if(undated.length||DB.projects.some(p=>!p.oneOff&&p.category!=='monthly'&&(p.total||0)>pScheduled(p))){h+=`<h2>طلب‌های بدون تاریخ</h2><div class="card" style="padding:4px 14px">`;
-    undated.forEach(x=>h+=`<div class="item" onclick="showProject('${x.p.id}')"><div class="grow"><div class="t">${esc(x.p.title)}</div><div class="mut">${esc(x.label||'پرداخت')} · هر وقت داد</div></div><span class="amt">${sep(x.amount)}</span></div>`);
-    DB.projects.filter(p=>!p.oneOff&&p.category!=='monthly'&&(p.total||0)>pScheduled(p)).forEach(p=>h+=`<div class="item" onclick="showProject('${p.id}')"><div class="grow"><div class="t">${esc(p.title)}</div><div class="mut">مبلغِ هنوز برنامه‌ریزی‌نشده</div></div><span class="amt">${sep(p.total-pScheduled(p))}</span></div>`);
+  if(undated.length||DB.projects.some(p=>!p.oneOff&&unschedOf(p)>0)){h+=`<h2>طلب‌های بدون تاریخ</h2><div class="card" style="padding:4px 14px">`;
+    undated.forEach(x=>h+=`<div class="item" onclick="showProject('${x.p.id}')"><div class="grow"><div class="t">${esc(x.p.title)}</div><div class="mut">${esc(x.label||'پرداخت')} • هر وقت داد</div></div><span class="amt">${sep(x.amount)}</span></div>`);
+    DB.projects.filter(p=>!p.oneOff&&unschedOf(p)>0).forEach(p=>h+=`<div class="item" onclick="showProject('${p.id}')"><div class="grow"><div class="t">${esc(p.title)}</div><div class="mut">${isPV(p)?'طلب ویدیوهای تحویل‌شده':'مبلغِ هنوز برنامه‌ریزی‌نشده'}</div></div><span class="amt">${sep(unschedOf(p))}</span></div>`);
     h+=`</div>`}
   const up=pays.filter(x=>x.due&&daysUntil(x.due)>7&&daysUntil(x.due)<=45).sort((a,b)=>a.due<b.due?-1:1);
   if(up.length){h+=`<h2>سررسیدهای پیش‌رو <span class="mut">۴۵ روز آینده</span></h2><div class="card" style="padding:4px 14px">`;
-    up.forEach(x=>h+=`<div class="item" onclick="showProject('${x.p.id}')"><div class="grow"><div class="t">${esc(x.p.title)}</div><div class="mut">${fmtDate(x.due)} · ${rel(x.due)} · ${x.method==='cheque'?'چک':'نقدی'}</div></div><span class="amt">${sep(x.amount)}</span></div>`);h+=`</div>`}
+    up.forEach(x=>h+=`<div class="item" onclick="showProject('${x.p.id}')"><div class="grow"><div class="t">${esc(x.p.title)}</div><div class="mut">${fmtDate(x.due)} • ${rel(x.due)} • ${x.method==='cheque'?'چک':'نقدی'}</div></div><span class="amt">${sep(x.amount)}</span></div>`);h+=`</div>`}
   if(!DB.projects.length)h+=`<div class="empty"><div class="e">🎬</div>هنوز پروژه‌ای نداری.<br>با دکمه‌ی <b>+</b> اولین پروژه رو اضافه کن.</div>`;
   $('v-dash').innerHTML=h;
 }
@@ -332,9 +342,9 @@ function renderProjects(){
   if(one){list.forEach(p=>h+=oneCard(p));$('v-projects').innerHTML=h;return}
   list.forEach(p=>{const r=priority(p),tot=pTotal(p),pd=pPaid(p),dt=dTotal(p),dd=dDone(p),C=catOf(p);
     h+=`<div class="pcard" onclick="showProject('${p.id}')"><div class="stripe" style="background:${r?LV[r.lvl].col:'#444'}"></div>
-    <div class="row"><div style="min-width:0"><div class="t">${esc(p.title)}</div><div class="mut">${esc(p.client||'')}${p.client?' · ':''}${C.t}</div></div>
+    <div class="row"><div style="min-width:0"><div class="t">${esc(p.title)}</div><div class="mut">${esc(p.client||'')}${p.client?' • ':''}${C.t}</div></div>
     <div style="text-align:left">${r?`<span class="tag ${LV[r.lvl].c}">${LV[r.lvl].t}</span>`:`<span class="tag ${STATUS[p.status].c}">${STATUS[p.status].t}</span>`}</div></div>
-    ${p.deadline?`<div class="mut" style="margin-top:6px">⏳ ددلاین: ${fmtDate(p.deadline)} (${rel(p.deadline)})${p.penalty?' · خسارت‌دار':''}</div>`:''}
+    ${p.deadline?`<div class="mut" style="margin-top:6px">⏳ ددلاین: ${fmtDate(p.deadline)} (${rel(p.deadline)})${p.penalty?' • خسارت‌دار':''}</div>`:''}
     <div class="mini">
       <div><div class="mut"><span>تحویل</span><span>${fa(dd)}/${fa(dt)}</span></div><div class="bar dark"><i style="width:${dt?dd/dt*100:0}%"></i></div></div>
       <div><div class="mut"><span>پرداخت</span><span>${tot?fa(Math.round(pd/tot*100))+'٪':'—'}</span></div><div class="bar dark"><i style="width:${tot?pd/tot*100:0}%;background:var(--ok)"></i></div></div>
@@ -342,29 +352,30 @@ function renderProjects(){
   $('v-projects').innerHTML=h;
 }
 
-function oneCard(p){const tot=pTotal(p),pd=pPaid(p),dt=dTotal(p),dd=dDone(p),delivered=dt>0&&dd>=dt,paid=tot>0&&pd>=tot,r=priority(p);
+function oneCard(p){const tot=pTotal(p),pd=pPaid(p),dt=dTotal(p),dd=dDone(p),pv=isPV(p),delivered=!pv&&dt>0&&dd>=dt,paid=tot>0&&pd>=tot,r=priority(p);
   return`<div class="pcard" onclick="showProject('${p.id}')"><div class="stripe" style="background:${r?LV[r.lvl].col:'#22c55e'}"></div>
-  <div class="row"><div style="min-width:0"><div class="t">${esc(p.title)}</div><div class="mut">${esc(p.deliverables.map(d=>d.type+(d.count>1?' ×'+fa(d.count):'')).join('، '))}${p.client?' · '+esc(p.client):''}</div></div><b class="amt">${sep(tot)}</b></div>
-  ${p.deadline&&!delivered?`<div class="mut" style="margin-top:6px">⏳ ${fmtDate(p.deadline)} (${rel(p.deadline)})${p.penalty?' · خسارت‌دار':''}</div>`:''}
-  <div class="qa"><button class="${delivered?'done':''}" onclick="event.stopPropagation();quickDeliver('${p.id}')">${delivered?'✓ تحویل شد':'🎬 تحویل دادم'}</button>
+  <div class="row"><div style="min-width:0"><div class="t">${esc(p.title)}</div><div class="mut">${pv?`هر ویدیو ${sep(p.rate||0)} • ${fa(dd)} ویدیو`:esc(p.deliverables.map(d=>d.type+(d.count>1?' ×'+fa(d.count):'')).join('، '))}${p.client?' • '+esc(p.client):''}</div></div><b class="amt">${sep(tot)}</b></div>
+  ${p.deadline&&!delivered?`<div class="mut" style="margin-top:6px">⏳ ${fmtDate(p.deadline)} (${rel(p.deadline)})${p.penalty?' • خسارت‌دار':''}</div>`:''}
+  <div class="qa"><button class="${delivered?'done':''}" onclick="event.stopPropagation();quickDeliver('${p.id}')">${pv?'🎬 +۱ ویدیو':delivered?'✓ تحویل شد':'🎬 تحویل دادم'}</button>
   <button class="${paid?'done':''}" onclick="event.stopPropagation();quickPaid('${p.id}')">${paid?'✓ تسویه شد':pd?'💰 مونده: '+sep(tot-pd):'💰 پول رو گرفتم'}</button></div></div>`}
 function oneDoneCheck(p){const tot=pTotal(p),dt=dTotal(p);if((dt===0||dDone(p)>=dt)&&(tot===0||pPaid(p)>=tot)&&p.status!=='done'){p.status='done';toast('🎉 «'+p.title+'» کامل شد و رفت تو آرشیو')}}
-function quickDeliver(id){const p=getP(id),dt=dTotal(p),all=dt>0&&dDone(p)>=dt;p.deliverables.forEach(d=>d.done=all?0:d.count);if(!all)oneDoneCheck(p);else if(p.status==='done')p.status='active';save()}
+function quickDeliver(id){if(isPV(getP(id))){stepD(id,0,1);closeSheet();render();return}const p=getP(id),dt=dTotal(p),all=dt>0&&dDone(p)>=dt;p.deliverables.forEach(d=>d.done=all?0:d.count);if(!all)oneDoneCheck(p);else if(p.status==='done')p.status='active';save()}
 function quickPaid(id){const p=getP(id),tot=pTotal(p),pd=pPaid(p);if(tot>0&&pd>=tot){toast('این کار تسویه شده');return}
   if(!tot){toast('اول مبلغ رو تو ویرایش بنویس');return}
   if(!confirm(`${moneyT(tot-pd)} رو امروز گرفتی؟`))return;const t=todayIso();
   p.payments.filter(x=>x.status==='due'||x.status==='received').forEach(x=>{x.status='paid';x.paidDate=t});
   const left=pTotal(p)-pPaid(p);if(left>0)p.payments.push({id:uid(),label:'تسویه',amount:left,method:'cash',due:'',status:'paid',paidDate:t,chequeNo:'',bank:'',note:''});
-  toast('💸 ثبت شد');oneDoneCheck(p);save()}
+  toast('💸 ثبت شد');if(!isPV(p))oneDoneCheck(p);save()}
+const row=(k,v)=>`<div class="item" style="cursor:default"><span class="grow mut">${k}</span><b>${v}</b></div>`;
 function ring(pct,col,label){const r=26,c=2*Math.PI*r;return`<svg class="ring" viewBox="0 0 64 64"><circle cx="32" cy="32" r="${r}" fill="none" stroke="#2a2a3a" stroke-width="7"/><circle cx="32" cy="32" r="${r}" fill="none" stroke="${col}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-Math.min(1,pct))}" transform="rotate(-90 32 32)"/><text x="32" y="37" text-anchor="middle" fill="#fff" font-size="14" font-weight="800" font-family="Vazirmatn">${label}</text></svg>`}
 
 function showProject(id){
   const p=getP(id);if(!p)return;const r=priority(p),tot=pTotal(p),pd=pPaid(p),dt=dTotal(p),dd=dDone(p),C=catOf(p);
-  const unsched=p.category!=='monthly'?Math.max(0,(p.total||0)-pScheduled(p)):0;
+  const unsched=unschedOf(p),pv=isPV(p),pre=p.payments.find(isPre),vc=vidCount(p);
   let h=`<h3><span>${esc(p.title)}</span><button class="x" onclick="closeSheet()">✕</button></h3>
   <div class="chips" style="margin-bottom:12px"><span class="tag ${C.c}">${C.t}</span><span class="tag ${STATUS[p.status].c}">${STATUS[p.status].t}</span>${r?`<span class="tag ${LV[r.lvl].c}">اولویت: ${LV[r.lvl].t}</span>`:''}${p.client?`<span class="tag">👤 ${esc(p.client)}</span>`:''}</div>
   <div class="card row" style="justify-content:space-around">
-    <div style="text-align:center">${ring(dt?dd/dt:0,'#a78bfa',dt?fa(Math.round(dd/dt*100))+'٪':'—')}<div class="mut">تحویل ${fa(dd)} از ${fa(dt)}</div></div>
+    <div style="text-align:center">${pv?ring(vc?1:0,'#a78bfa',fa(vc)):ring(dt?dd/dt:0,'#a78bfa',dt?fa(Math.round(dd/dt*100))+'٪':'—')}<div class="mut">${pv?'ویدیو تحویل شده':`تحویل ${fa(dd)} از ${fa(dt)}`}</div></div>
     <div style="text-align:center">${ring(tot?pd/tot:0,'#22c55e',tot?fa(Math.round(pd/tot*100))+'٪':'—')}<div class="mut">دریافت ${sep(pd)}</div></div>
   </div>`;
   if(r&&r.reasons.length)h+=`<div class="note" style="margin-bottom:12px">${r.reasons.map(esc).join('\n')}</div>`;
@@ -372,26 +383,31 @@ function showProject(id){
     ${p.start?`<div class="item" style="cursor:default"><span class="grow mut">شروع</span><b>${fmtDate(p.start)}</b></div>`:''}
     ${p.deadline?`<div class="item" style="cursor:default"><span class="grow mut">ددلاین تحویل</span><b>${fmtDate(p.deadline)} <small class="mut">(${rel(p.deadline)})</small></b></div>`:''}
     ${p.penalty?`<div class="item" style="cursor:default"><span class="grow mut">خسارت تأخیر</span><b style="color:#fca5a5">${esc(p.penalty)}</b></div>`:''}
-    ${p.category==='monthly'?`<div class="item" style="cursor:default"><span class="grow mut">مبلغ ماهیانه</span><b>${money(p.monthlyFee||0)}</b></div>`:`<div class="item" style="cursor:default"><span class="grow mut">مبلغ کل قرارداد</span><b>${money(tot)}</b></div>`}
-    <div class="item" style="cursor:default"><span class="grow mut">مونده طلب</span><b>${money(tot-pd)}</b></div>
+    ${p.category==='monthly'?row('مبلغ ماهیانه',money(p.monthlyFee||0))
+     :pv?row('مبلغ هر ویدیو',money(p.rate||0))+row('کارکرد تا الان',`${fa(vc)} × ${sep(p.rate||0)} = ${money(vc*(p.rate||0))}`)
+     :row('مبلغ کل قرارداد',money(p.total||0))}
+    ${pre?row('پیش‌پرداخت',`${money(pre.amount)} <small class="tag ${isPaid(pre)?'ok':'warn'}">${isPaid(pre)?'گرفتم':'نگرفتم'}</small>`):''}
+    ${pd?row('دریافت‌شده تا الان',money(pd)):''}
+    ${row('مونده طلب',`<span style="color:${tot-pd>0?'#fde047':'#86efac'}">${money(Math.max(0,tot-pd))}</span>`)}
+    ${pv&&pd>vc*(p.rate||0)?`<div class="hint" style="padding:8px 0">پیش‌پرداخت هنوز ${moneyT(pd-vc*(p.rate||0))} از ویدیوهای بعدی رو پوشش می‌ده.</div>`:''}
   </div>`;
   // deliverables
-  h+=`<h2>${p.category==='monthly'?'تحویلی‌های این دوره':'تحویلی‌ها'} ${p.category==='monthly'&&dt?`<button class="link" onclick="newCycle('${p.id}')">بستن دوره و شروع ماه بعد ↻</button>`:''}</h2><div class="card" style="padding:4px 14px">`;
+  h+=`<h2>${p.category==='monthly'?'تحویلی‌های این دوره':pv?'ویدیوهای تحویل‌شده':'تحویلی‌ها'} ${p.category==='monthly'&&dt?`<button class="link" onclick="newCycle('${p.id}')">بستن دوره و شروع ماه بعد ↻</button>`:''}</h2><div class="card" style="padding:4px 14px">`;
   if(!p.deliverables.length)h+=`<div class="empty" style="padding:14px">تحویلی‌ای تعریف نشده</div>`;
-  p.deliverables.forEach((d,i)=>{const done=+d.done||0,c=+d.count||0;h+=`<div class="pay"><div style="flex:1"><b>${esc(d.type)}</b><div class="mut">${fa(done)} از ${fa(c)} انجام شده${c-done>0?` · ${fa(c-done)} مونده`:' ✅'}</div><div class="bar dark" style="height:5px;margin-top:6px"><i style="width:${c?done/c*100:0}%"></i></div></div>
+  p.deliverables.forEach((d,i)=>{const done=+d.done||0,c=+d.count||0;h+=`<div class="pay"><div style="flex:1"><b>${esc(d.type)}</b>${pv?`<div class="mut">${fa(done)} ویدیو • ${sep(done*(p.rate||0))} تومان</div>`:`<div class="mut">${fa(done)} از ${fa(c)} انجام شده${c-done>0?` • ${fa(c-done)} مونده`:' ✅'}</div><div class="bar dark" style="height:5px;margin-top:6px"><i style="width:${c?done/c*100:0}%"></i></div>`}</div>
     <div class="stepper"><button onclick="stepD('${p.id}',${i},-1)">−</button><b style="min-width:22px;text-align:center">${fa(done)}</b><button onclick="stepD('${p.id}',${i},1)">+</button></div></div>`});
   h+=`</div>`;
-  if(p.cycles&&p.cycles.length)h+=`<div class="mut" style="margin:-4px 4px 10px">دوره‌های قبل: ${p.cycles.slice(-6).map(c=>`${esc(c.label)}: ${fa(c.done)}/${fa(c.total)}`).join(' · ')}</div>`;
+  if(p.cycles&&p.cycles.length)h+=`<div class="mut" style="margin:-4px 4px 10px">دوره‌های قبل: ${p.cycles.slice(-6).map(c=>`${esc(c.label)}: ${fa(c.done)}/${fa(c.total)}`).join(' • ')}</div>`;
   // payments
   const ps=[...p.payments].sort((a,b)=>(a.due||'9999')<(b.due||'9999')?-1:1);
-  h+=`<h2>پرداخت‌ها <button class="link" onclick="planPayments('${p.id}')">⚡ ساخت برنامه پرداخت</button></h2><div class="card" style="padding:4px 14px">`;
+  h+=`<h2>پرداخت‌ها ${pv?'':`<button class="link" onclick="planPayments('${p.id}')">⚡ ساخت برنامه پرداخت</button>`}</h2><div class="card" style="padding:4px 14px">`;
   if(!ps.length&&!unsched)h+=`<div class="empty" style="padding:14px">پرداختی ثبت نشده</div>`;
   ps.forEach(x=>{const od=x.due&&!isPaid(x)&&daysUntil(x.due)<0;
     h+=`<div class="pay"><button class="chk ${isPaid(x)?'on':x.status==='received'?'half':''}" onclick="togglePaid('${p.id}','${x.id}')">${isPaid(x)?'✓':x.status==='received'?'🧾':''}</button>
     <div style="flex:1;min-width:0" onclick="editPayment('${p.id}','${x.id}')"><div class="row"><b>${esc(x.label||'پرداخت')}</b><span class="amt">${sep(x.amount)}</span></div>
-    <div class="mut">${x.method==='cheque'?'🧾 چک'+(x.chequeNo?' '+fa(esc(x.chequeNo)):'')+(x.bank?' · '+esc(x.bank):''):'💵 نقدی'} · ${isPaid(x)?'✅ پرداخت شد'+(x.paidDate?' '+fmtDate(x.paidDate):''):x.due?`<span style="color:${od?'#fca5a5':'inherit'}">${fmtDate(x.due)} · ${rel(x.due)}</span>`:'بدون تاریخ'}${x.status==='received'?' · چک دستمه':''}${x.status==='bounced'?' · <span style="color:#fca5a5">برگشتی</span>':''}</div></div>
+    <div class="mut">${x.method==='cheque'?'🧾 چک'+(x.chequeNo?' '+fa(esc(x.chequeNo)):'')+(x.bank?' • '+esc(x.bank):''):'💵 نقدی'} • ${isPaid(x)?'✅ پرداخت شد'+(x.paidDate?' '+fmtDate(x.paidDate):''):x.due?`<span style="color:${od?'#fca5a5':'inherit'}">${fmtDate(x.due)} • ${rel(x.due)}</span>`:'بدون تاریخ'}${x.status==='received'?' • چک دستمه':''}${x.status==='bounced'?' • <span style="color:#fca5a5">برگشتی</span>':''}</div></div>
     ${x.due&&!isPaid(x)?`<button class="link" onclick="icsOne('${p.id}','${x.id}')" title="افزودن به تقویم">📅</button>`:''}</div>`});
-  if(unsched)h+=`<div class="pay"><span class="chk" style="border-style:dashed"></span><div style="flex:1"><div class="row"><b>برنامه‌ریزی‌نشده</b><span class="amt">${sep(unsched)}</span></div><div class="mut">بخشی از مبلغ کل که هنوز براش پرداختی ثبت نکردی</div></div></div>`;
+  if(unsched)h+=`<div class="pay"><span class="chk" style="border-style:dashed"></span><div style="flex:1"><div class="row"><b>برنامه‌ریزی‌نشده</b><span class="amt">${sep(unsched)}</span></div><div class="mut">${pv?'طلب ویدیوها که هنوز پرداختش ثبت نشده':'باقی مبلغ که هنوز براش پرداختی ثبت نکردی'}</div></div></div>`;
   h+=`<button class="btn ghost" style="margin:6px 0 10px" onclick="editPayment('${p.id}')">+ افزودن پرداخت / دریافت</button></div>`;
   if(p.notes)h+=`<h2>یادداشت</h2><div class="note">${esc(p.notes)}</div>`;
   h+=`<div class="sep"></div><div class="btns"><button class="btn ghost" onclick="editProject('${p.id}')">✏️ ویرایش</button>
@@ -400,7 +416,9 @@ function showProject(id){
     <button class="btn danger" onclick="delProject('${p.id}')">حذف پروژه</button>`;
   openSheet(h);
 }
-function stepD(id,i,n){const p=getP(id),d=p.deliverables[i];d.done=Math.max(0,Math.min(+d.count,(+d.done||0)+n));save();showProject(id);if(n>0&&d.done===+d.count)toast(`🎉 ${d.type} کامل شد`)}
+function stepD(id,i,n){const p=getP(id),d=p.deliverables[i];
+  if(isPV(p)){d.done=Math.max(0,(+d.done||0)+n);d.count=d.done;save();showProject(id);if(n>0)toast(`🎬 ویدیو اضافه شد • طلب: ${moneyT(Math.max(0,pTotal(p)-pPaid(p)))}`);return}
+  d.done=Math.max(0,Math.min(+d.count,(+d.done||0)+n));save();showProject(id);if(n>0&&d.done===+d.count)toast(`🎉 ${d.type} کامل شد`)}
 function setStatus(id,s){getP(id).status=s;save();showProject(id)}
 function delProject(id){if(!confirm('این پروژه و همه‌ی پرداخت‌هاش حذف بشه؟'))return;DB.projects=DB.projects.filter(p=>p.id!==id);save();closeSheet()}
 function newCycle(id){const p=getP(id),t=isoToJ(todayIso());if(!confirm('آمار این دوره ذخیره بشه و شمارنده‌ی تحویلی‌ها برای ماه بعد صفر بشه؟'))return;
@@ -431,14 +449,15 @@ function dpRead(n){const s=dpSels(n);if(!s.y.value||!s.m.value||!s.d.value)retur
 let F=null;
 function editProject(id,oneOff){
   const p=id?getP(id):null;
-  F={id:p?.id||null,oneOff:p?!!p.oneOff:!!oneOff,category:p?.category||'single',status:p?.status||'active',priority:p?.priority||'normal',deliverables:p?JSON.parse(JSON.stringify(p.deliverables)):[{type:oneOff?'موشن گرافیک':'ریلز جلوی دوربین',count:oneOff?1:'',done:0}]};
+  const pre0=p?p.payments.find(isPre):null;
+  F={id:p?.id||null,billing:p?.billing||'fixed',preGot:pre0?isPaid(pre0):true,preAmt:pre0?pre0.amount:0,oneOff:p?!!p.oneOff:!!oneOff,category:p?.category||'single',status:p?.status||'active',priority:p?.priority||'normal',deliverables:p?JSON.parse(JSON.stringify(p.deliverables)):[{type:oneOff?'موشن گرافیک':'ریلز جلوی دوربین',count:oneOff?1:'',done:0}]};
   const h=`<h3><span>${p?'ویرایش پروژه':'پروژه‌ی جدید'}</span><button class="x" onclick="${p?`showProject('${p.id}')`:'closeSheet()'}">✕</button></h3>
   <label class="f"><span>نوع پروژه</span><div class="chips" id="c-cat">${Object.entries(CATS).filter(([k])=>k!=='oneoff').map(([k,v])=>`<button type="button" data-k="${k}" class="${F.category===k?'on':''}" onclick="pick('cat','${k}')">${v.t}</button>`).join('')}</div></label>
   <div class="hint" id="cat-hint" style="margin:-6px 0 12px"></div>
   <label class="f"><span>اسم پروژه</span><input class="in" id="f-title" value="${esc(p?.title||'')}" placeholder="مثلاً پیج اینستاگرام برند فلان"></label>
   <label class="f"><span>کارفرما / برند</span><input class="in" id="f-client" value="${esc(p?.client||'')}" placeholder="اسم برند یا شخص"></label>
   <div id="money-box"></div>
-  <label class="f"><span>تحویلی‌ها (چی می‌خواد و چند تا)</span><div id="dl"></div><button type="button" class="link" onclick="addD()">+ آیتم دیگه</button></label>
+  <label class="f"><span id="dl-lbl">تحویلی‌ها (چی می‌خواد و چند تا)</span><div id="dl"></div><button type="button" class="link" onclick="addD()">+ آیتم دیگه</button></label>
   <datalist id="types">${TYPES.map(t=>`<option value="${t}">`).join('')}</datalist>
   <label class="f"><span>تاریخ شروع</span>${dateField('start',p?.start||(p?'':todayIso()))}</label>
   <label class="f"><span>ددلاین تحویل</span>${dateField('deadline',p?.deadline||'')}</label>
@@ -450,29 +469,51 @@ function editProject(id,oneOff){
   <button class="btn" onclick="saveProject()">${p?'ذخیره تغییرات':'ساخت پروژه'}</button>`;
   openSheet(h);renderD();renderMoneyBox(p);
 }
-function pick(group,k){const map={cat:'category',pri:'priority',st:'status'};F[map[group]]=k;document.querySelectorAll('#c-'+group+' button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));if(group==='cat'){renderMoneyBox(F.id?getP(F.id):null,true);const w=$('sw-one');if(w)w.style.display=k==='monthly'?'none':'flex'}}
+function pick(group,k){const map={cat:'category',pri:'priority',st:'status'};F[map[group]]=k;document.querySelectorAll('#c-'+group+' button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));if(group==='cat'){syncD();renderMoneyBox(F.id?getP(F.id):null,true);renderD();const w=$('sw-one');if(w)w.style.display=k==='monthly'?'none':'flex'}}
 function toggleOne(){F.oneOff=!F.oneOff;$('sw-one').classList.toggle('on',F.oneOff)}
 function renderMoneyBox(p,keep){
-  const prevTotal=keep&&$('f-total')?$('f-total').value:'',prevFee=keep&&$('f-fee')?$('f-fee').value:'';
+  const prevTotal=keep&&$('f-total')?$('f-total').value:'',prevFee=keep&&$('f-fee')?$('f-fee').value:'',prevRate=keep&&$('f-rate')?$('f-rate').value:'',prevPre=keep&&$('f-pre')?$('f-pre').value:'';
   const hints={monthly:'قرارداد ماهیانه: هر ماه مبلغ ثابت و تعداد مشخصی ویدیو. بعد از ساخت، با «ساخت برنامه پرداخت» قسط‌های ماهیانه رو بساز.',single:'تک‌پروژه: مثل کار نمایشگاه یا موزیک ویدیو؛ یه مبلغ کل داره و می‌تونه چند تا تحویلی داشته باشه. پرداخت می‌تونه تاریخ داشته باشه یا نه.',personal:'پروژه‌ی شخصی: کار خودت؛ مبلغ اختیاریه.'};
   $('cat-hint').textContent=hints[F.category];
   $('money-box').innerHTML=F.category==='monthly'
    ?`<label class="f"><span>مبلغ هر ماه (تومان)</span><input class="in" id="f-fee" inputmode="numeric" oninput="moneyInput(this)" value="${prevFee||(p?.monthlyFee?sep(p.monthlyFee):'')}" placeholder="۰"></label>`
-   :`<label class="f"><span>مبلغ کل قرارداد (تومان)${F.category==='personal'?' — اختیاری':''}</span><input class="in" id="f-total" inputmode="numeric" oninput="moneyInput(this)" value="${prevTotal||(p?.total?sep(p.total):'')}" placeholder="۰"></label>`;
+   :`<label class="f"><span>نحوه‌ی محاسبه‌ی مبلغ</span><div class="chips" id="c-bill">${[['fixed','مبلغ کل ثابت'],['perVideo','به ازای هر ویدیو']].map(([k,t])=>`<button type="button" data-k="${k}" class="${F.billing===k?'on':''}" onclick="pickBill('${k}')">${t}</button>`).join('')}</div></label>
+    ${F.billing==='perVideo'
+     ?`<label class="f"><span>مبلغ هر ویدیو (تومان)</span><input class="in" id="f-rate" inputmode="numeric" oninput="moneyInput(this)" value="${prevRate||(p?.rate?sep(p.rate):'')}" placeholder="مثلاً ۴٬۰۰۰٬۰۰۰"><div class="mhint"></div><div class="hint">تعداد ویدیو باز می‌مونه؛ هر ویدیو که تحویل دادی تو صفحه‌ی پروژه یکی اضافه کن تا طلبت خودکار حساب بشه.</div></label>`
+     :`<label class="f"><span>مبلغ کل قرارداد (تومان)${F.category==='personal'?' — اختیاری':''}</span><input class="in" id="f-total" inputmode="numeric" oninput="moneyInput(this)" value="${prevTotal||(p?.total?sep(p.total):'')}" placeholder="۰"><div class="mhint"></div></label>`}
+    <label class="f"><span>پیش‌پرداخت (تومان) — اختیاری</span><input class="in" id="f-pre" inputmode="numeric" oninput="moneyInput(this);preRest()" value="${prevPre||(F.preAmt?sep(F.preAmt):'')}" placeholder="۰"><div class="mhint"></div>
+     <div class="chips" id="c-pg" style="margin-top:8px">${[[1,'✅ گرفتمش'],[0,'هنوز نگرفتم']].map(([k,t])=>`<button type="button" class="${F.preGot==k?'on':''}" onclick="F.preGot=${k?'true':'false'};document.querySelectorAll('#c-pg button').forEach((b,i)=>b.classList.toggle('on',i===${k?0:1}))">${t}</button>`).join('')}</div>
+     <div class="hint" id="pre-rest" style="margin-top:6px"></div></label>`;
+  refreshHints();preRest();
 }
-function syncD(){document.querySelectorAll('#dl .drow').forEach((r,i)=>{F.deliverables[i].type=r.querySelector('.ty').value;F.deliverables[i].count=num(r.querySelector('.ct').value)})}
-function renderD(){$('dl').innerHTML=F.deliverables.map((d,i)=>`<div class="drow"><input class="in ty" list="types" value="${esc(d.type)}" placeholder="نوع کار"><input class="in sm ct" inputmode="numeric" value="${d.count?fa(d.count):''}" placeholder="تعداد"><button type="button" class="del" onclick="syncD();F.deliverables.splice(${i},1);renderD()">✕</button></div>`).join('')}
+function preRest(){const el=$('pre-rest');if(!el)return;const pre=num($('f-pre')?.value),tot=num($('f-total')?.value);
+  el.textContent=pre&&tot?(pre>tot?'⚠️ پیش‌پرداخت از مبلغ کل بیشتره':`پیش‌پرداخت از مبلغ کل کم می‌شه: بعدش ${moneyT(tot-pre)} می‌مونه که کارفرما باید بده.`):pre&&F.billing==='perVideo'?'پیش‌پرداخت از طلب ویدیوها کم می‌شه.':''}
+function pickBill(k){F.billing=k;syncD();renderMoneyBox(F.id?getP(F.id):null,true);renderD()}
+function syncD(){document.querySelectorAll('#dl .drow').forEach((r,i)=>{F.deliverables[i].type=r.querySelector('.ty').value;const c=r.querySelector('.ct');if(c)F.deliverables[i].count=num(c.value)})}
+function renderD(){const pv=F.category!=='monthly'&&F.billing==='perVideo';if($('dl-lbl'))$('dl-lbl').textContent=pv?'نوع ویدیوها (تعداد باز — بعداً اضافه می‌کنی)':'تحویلی‌ها (چی می‌خواد و چند تا)';
+  $('dl').innerHTML=F.deliverables.map((d,i)=>`<div class="drow"><input class="in ty" list="types" value="${esc(d.type)}" placeholder="نوع کار">${pv?'':`<input class="in sm ct" inputmode="numeric" value="${d.count?fa(d.count):''}" placeholder="تعداد">`}<button type="button" class="del" onclick="syncD();F.deliverables.splice(${i},1);renderD()">✕</button></div>`).join('')}
 function addD(){syncD();F.deliverables.push({type:'',count:'',done:0});renderD()}
 function saveProject(){
   syncD();const title=$('f-title').value.trim();if(!title){toast('اسم پروژه رو بنویس');return}
   const p=F.id?getP(F.id):{id:uid(),payments:[],cycles:[],createdAt:todayIso()};
   Object.assign(p,{title,client:$('f-client').value.trim(),category:F.category,status:F.status,priority:F.priority,
     start:dpRead('start'),deadline:dpRead('deadline'),penalty:$('f-penalty').value.trim(),notes:$('f-notes').value.trim(),
-    deliverables:F.deliverables.filter(d=>d.type.trim()).map(d=>({type:d.type.trim(),count:+d.count||0,done:Math.min(+d.done||0,+d.count||0)}))});
-  p.oneOff=F.category!=='monthly'&&F.oneOff;if(p.oneOff&&!p.deliverables.length)p.deliverables=[{type:'کار',count:1,done:0}];
-  if(F.category==='monthly')p.monthlyFee=num($('f-fee').value);else p.total=num($('f-total').value);
+    billing:F.category==='monthly'?'fixed':F.billing});
+  const pv=isPV(p);
+  p.deliverables=F.deliverables.filter(d=>d.type.trim()).map(d=>pv?{type:d.type.trim(),count:+d.done||0,done:+d.done||0}:{type:d.type.trim(),count:+d.count||0,done:Math.min(+d.done||0,+d.count||0)});
+  p.oneOff=F.category!=='monthly'&&F.oneOff;if(!p.deliverables.length&&(p.oneOff||pv))p.deliverables=[{type:pv?'ویدیو':'کار',count:pv?0:1,done:0}];
+  if(F.category==='monthly')p.monthlyFee=num($('f-fee').value);
+  else if(pv){p.rate=num($('f-rate').value);p.total=0}
+  else p.total=num($('f-total').value);
+  const preAmt=F.category==='monthly'?0:num($('f-pre')?.value);
+  if(!pv&&p.total&&preAmt>p.total){toast('پیش‌پرداخت نمی‌تونه از مبلغ کل بیشتر باشه');return}
+  let pre=p.payments.find(isPre);
+  if(preAmt){if(!pre){pre={id:uid(),label:'پیش‌پرداخت',method:'cash',due:'',status:'due',paidDate:'',chequeNo:'',bank:'',note:''};p.payments.push(pre)}
+    pre.kind='prepay';pre.label='پیش‌پرداخت';pre.amount=preAmt;
+    if(F.preGot){if(!isPaid(pre)){pre.status='paid';pre.paidDate=p.start&&p.start<=todayIso()?p.start:todayIso()}}else if(isPaid(pre)){pre.status='due';pre.paidDate=''}}
+  else if(pre)p.payments=p.payments.filter(x=>x!==pre);
   const isNew=!F.id;if(isNew)DB.projects.push(p);save();
-  if(isNew&&!p.oneOff&&(p.total||p.monthlyFee)){toast('پروژه ساخته شد ✨');planPayments(p.id)}else showProject(p.id);
+  if(isNew&&!p.oneOff&&!pv&&(unschedOf(p)>0||p.monthlyFee)){toast('پروژه ساخته شد ✨');planPayments(p.id)}else showProject(p.id);
 }
 
 /* ================= payments ================= */
@@ -482,7 +523,7 @@ function editPayment(pid,xid){
   PF={method:x?.method||'cash',status:x?.status||'due'};
   openSheet(`<h3><span>${x?'ویرایش پرداخت':'پرداخت جدید'}</span><button class="x" onclick="showProject('${pid}')">✕</button></h3>
   <label class="f"><span>عنوان</span><input class="in" id="x-label" value="${esc(x?.label||'')}" placeholder="پیش‌پرداخت / قسط دوم / تسویه"></label>
-  <label class="f"><span>مبلغ (تومان)</span><input class="in" id="x-amount" inputmode="numeric" oninput="moneyInput(this)" value="${x?sep(x.amount):(p.category!=='monthly'&&p.total>pScheduled(p)?sep(p.total-pScheduled(p)):'')}"></label>
+  <label class="f"><span>مبلغ (تومان)</span><input class="in" id="x-amount" inputmode="numeric" oninput="moneyInput(this)" value="${x?sep(x.amount):(unschedOf(p)?sep(unschedOf(p)):'')}"><div class="mhint"></div></label>
   <label class="f"><span>روش پرداخت</span><div class="chips" id="c-m">${Object.entries(METHOD).map(([k,t])=>`<button type="button" data-k="${k}" class="${PF.method===k?'on':''}" onclick="pickM('${k}')">${t}</button>`).join('')}</div></label>
   <label class="f"><span>تاریخ سررسید</span>${dateField('due',x?x.due:'')}<div class="hint">اگه تاریخ مشخصی نداره خالی بذار؛ تو بخش «طلب‌های بدون تاریخ» نشون داده می‌شه.</div></label>
   <div id="cq" style="display:${PF.method==='cheque'?'block':'none'}"><div class="btns"><label class="f"><span>شماره چک</span><input class="in" id="x-no" inputmode="numeric" value="${esc(x?.chequeNo||'')}"></label><label class="f"><span>بانک</span><input class="in" id="x-bank" value="${esc(x?.bank||'')}"></label></div></div>
@@ -491,7 +532,7 @@ function editPayment(pid,xid){
   <label class="f"><span>یادداشت</span><input class="in" id="x-note" value="${esc(x?.note||'')}"></label>
   <button class="btn" onclick="savePayment('${pid}','${xid||''}')">ذخیره</button>
   ${x?`<button class="btn danger" onclick="delPayment('${pid}','${xid}')">حذف این پرداخت</button>`:''}`);
-  renderPS();
+  renderPS();refreshHints();
 }
 function pickM(k){PF.method=k;if(k==='cash'&&['received','bounced'].includes(PF.status))PF.status='due';document.querySelectorAll('#c-m button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));$('cq').style.display=k==='cheque'?'block':'none';renderPS()}
 function renderPS(){const opts=PF.method==='cheque'?['due','received','paid','bounced']:['due','paid'];const lbl={due:PF.method==='cheque'?'هنوز چک رو نگرفتم':'پرداخت‌نشده',received:'چک دستمه (منتظر سررسید)',paid:PF.method==='cheque'?'پاس شد':'پرداخت شد',bounced:'برگشتی'};
@@ -505,18 +546,18 @@ function delPayment(pid,xid){if(!confirm('حذف بشه؟'))return;const p=getP(
 /* ---- plan generator ---- */
 let PL=null;
 function planPayments(pid){
-  const p=getP(pid),paid=pPaid(p),m=p.category==='monthly';
+  const p=getP(pid),m=p.category==='monthly',hasPre=p.payments.some(isPre),kept=p.payments.filter(x=>x.status!=='due'||isPre(x)).reduce((a,x)=>a+x.amount,0),rest0=Math.max(0,(p.total||0)-kept);
   PL={method:'cash',mode:m?'monthly':'parts'};
   const t=isoToJ(todayIso());
   openSheet(`<h3><span>برنامه پرداخت</span><button class="x" onclick="showProject('${pid}')">✕</button></h3>
-  <div class="hint" style="margin-bottom:12px">${m?'قسط‌های ماهیانه رو یکجا بساز.':`از مبلغ کل ${moneyT(p.total||0)}${paid?`، ${moneyT(paid)} دریافت شده و`:''} ${moneyT(Math.max(0,(p.total||0)-paid))} مونده.`} پرداخت‌های پرداخت‌نشده‌ی قبلی جایگزین می‌شن؛ پرداخت‌شده‌ها دست نمی‌خورن.</div>
+  <div class="hint" style="margin-bottom:12px">${m?'قسط‌های ماهیانه رو یکجا بساز.':`از مبلغ کل ${moneyT(p.total||0)}${kept?`، ${moneyT(kept)} ${hasPre?'(با پیش‌پرداخت) ':''}کم شده و`:''} <b>${moneyT(rest0)}</b> مونده که برنامه‌ریزی می‌شه.`} قسط‌های پرداخت‌نشده‌ی قبلی جایگزین می‌شن؛ پرداخت‌شده‌ها و پیش‌پرداخت دست نمی‌خورن.</div>
   ${m?`<div class="btns"><label class="f"><span>مبلغ هر ماه</span><input class="in" id="pl-fee" inputmode="numeric" oninput="moneyInput(this)" value="${p.monthlyFee?sep(p.monthlyFee):''}"></label>
    <label class="f"><span>چند ماه؟</span><input class="in" id="pl-n" inputmode="numeric" value="${fa(6)}"></label></div>
    <label class="f"><span>اولین سررسید</span>${dateField('pl-first',jToIso(t.jy,t.jm,Math.min(30,t.jd)),false)}<div class="hint">بقیه‌ی ماه‌ها همین روز از ماه شمسی تنظیم می‌شن.</div></label>`
-  :`<label class="f"><span>نوع برنامه</span><div class="chips" id="c-mode">${[['parts','پیش‌پرداخت + قسط'],['once','یکجا با تاریخ'],['undated','بدون تاریخ (هر وقت داد)']].map(([k,tt])=>`<button type="button" data-k="${k}" class="${PL.mode===k?'on':''}" onclick="PL.mode='${k}';document.querySelectorAll('#c-mode button').forEach(b=>b.classList.toggle('on',b.dataset.k==='${k}'));plModeUI()">${tt}</button>`).join('')}</div></label>
-   <div id="pl-parts"><div class="btns"><label class="f"><span>پیش‌پرداخت (تومان)</span><input class="in" id="pl-pre" inputmode="numeric" oninput="moneyInput(this)" placeholder="مثلاً ۳۰٪"></label><label class="f"><span>تعداد قسط بعدش</span><input class="in" id="pl-n" inputmode="numeric" value="${fa(2)}"></label></div>
-   <div class="chips" style="margin:-4px 0 12px">${[30,40,50].map(v=>`<button type="button" onclick="$('pl-pre').value=sep(Math.round(${Math.max(0,(p.total||0)-paid)}*${v/100}/1000)*1000)">${fa(v)}٪</button>`).join('')}</div>
-   <label class="f"><span>تاریخ پیش‌پرداخت</span>${dateField('pl-pre-d',todayIso())}</label>
+  :`<label class="f"><span>نوع برنامه</span><div class="chips" id="c-mode">${[['parts',hasPre?'قسطی':'پیش‌پرداخت + قسط'],['once','یکجا با تاریخ'],['undated','بدون تاریخ (هر وقت داد)']].map(([k,tt])=>`<button type="button" data-k="${k}" class="${PL.mode===k?'on':''}" onclick="PL.mode='${k}';document.querySelectorAll('#c-mode button').forEach(b=>b.classList.toggle('on',b.dataset.k==='${k}'));plModeUI()">${tt}</button>`).join('')}</div></label>
+   <div id="pl-parts"><div class="btns"><label class="f" style="display:${hasPre?'none':'block'}"><span>پیش‌پرداخت (تومان)</span><input class="in" id="pl-pre" inputmode="numeric" oninput="moneyInput(this)" placeholder="مثلاً ۳۰٪"></label><label class="f"><span>تعداد قسط بعدش</span><input class="in" id="pl-n" inputmode="numeric" value="${fa(2)}"></label></div>
+   <div class="chips" style="margin:-4px 0 12px;display:${hasPre?'none':'flex'}">${[30,40,50].map(v=>`<button type="button" onclick="$('pl-pre').value=sep(Math.round(${rest0}*${v/100}/1000)*1000)">${fa(v)}٪</button>`).join('')}</div>
+   <label class="f" style="display:${hasPre?'none':'block'}"><span>تاریخ پیش‌پرداخت</span>${dateField('pl-pre-d',todayIso())}</label>
    <div class="btns"><label class="f"><span>فاصله‌ی قسط‌ها (ماه)</span><input class="in" id="pl-int" inputmode="numeric" value="${fa(1)}"></label><div></div></div>
    <label class="f"><span>اولین قسط</span>${dateField('pl-first',addJMonths(todayIso(),1),false)}</label></div>
    <div id="pl-once"><label class="f"><span>تاریخ پرداخت</span>${dateField('pl-once-d',addJMonths(todayIso(),1),false)}</label></div>`}
@@ -527,7 +568,7 @@ function planPayments(pid){
 }
 function plModeUI(){$('pl-parts').style.display=PL.mode==='parts'?'block':'none';$('pl-once').style.display=PL.mode==='once'?'block':'none'}
 function applyPlan(pid){
-  const p=getP(pid),keep=p.payments.filter(x=>x.status!=='due'),out=[],mk=(label,amount,due)=>({id:uid(),label,amount,method:PL.method,due,status:'due',paidDate:'',chequeNo:'',bank:'',note:''});
+  const p=getP(pid),keep=p.payments.filter(x=>x.status!=='due'||isPre(x)),out=[],mk=(label,amount,due)=>({id:uid(),label,amount,method:PL.method,due,status:'due',paidDate:'',chequeNo:'',bank:'',note:''});
   const ORD=['اول','دوم','سوم','چهارم','پنجم','ششم','هفتم','هشتم','نهم','دهم','یازدهم','دوازدهم'];
   if(p.category==='monthly'){
     const fee=num($('pl-fee').value),n=Math.min(36,num($('pl-n').value)||1),first=dpRead('pl-first');if(!fee){toast('مبلغ ماهیانه رو بنویس');return}
@@ -562,7 +603,7 @@ function renderPayments(){
     g.forEach(x=>{const d=payFilter==='paid'?x.paidDate:x.due,od=!isPaid(x)&&x.due&&daysUntil(x.due)<0;
       h+=`<div class="pay"><button class="chk ${isPaid(x)?'on':x.status==='received'?'half':''}" onclick="togglePaid('${x.p.id}','${x.id}',1)">${isPaid(x)?'✓':x.status==='received'?'🧾':''}</button>
       <div style="flex:1;min-width:0" onclick="showProject('${x.p.id}')"><div class="row"><b class="t" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.p.title)}</b><span class="amt">${sep(x.amount)}</span></div>
-      <div class="mut">${esc(x.label||'پرداخت')} · ${x.method==='cheque'?'چک':'نقدی'} · <span style="color:${od?'#fca5a5':'inherit'}">${d?fmtDate(d)+(isPaid(x)?'':' · '+rel(d)):'هر وقت داد'}</span>${x.status==='received'?' · دستمه':''}</div></div></div>`});
+      <div class="mut">${esc(x.label||'پرداخت')} • ${x.method==='cheque'?'چک':'نقدی'} • <span style="color:${od?'#fca5a5':'inherit'}">${d?fmtDate(d)+(isPaid(x)?'':' • '+rel(d)):'هر وقت داد'}</span>${x.status==='received'?' • دستمه':''}</div></div></div>`});
     h+=`</div>`});
   if(payFilter==='upcoming'&&list.some(x=>x.due))h+=`<button class="btn ghost" onclick="icsAll()">📅 همه‌ی سررسیدها رو به تقویم آیفون اضافه کن</button>`;
   $('v-payments').innerHTML=h;
@@ -590,9 +631,9 @@ function renderIncome(){
   <div class="card">${Object.entries(byCat).map(([k,v])=>`<div class="row" style="margin-bottom:8px"><span><span class="dot" style="display:inline-block;background:${CATS[k].col};margin-left:6px"></span>${CATS[k].t}</span><b>${sep(v)}</b></div><div class="bar dark" style="height:5px;margin-bottom:10px"><i style="width:${recSum?v/recSum*100:0}%;background:${CATS[k].col}"></i></div>`).join('')}</div>`;
   h+=`<h2>دریافتی‌های ${MONTHS[incKey%100-1]}</h2><div class="card" style="padding:4px 14px">`;
   if(!rec.length)h+=`<div class="empty" style="padding:14px">این ماه هنوز دریافتی ثبت نشده</div>`;
-  rec.forEach(x=>h+=`<div class="item" onclick="showProject('${x.p.id}')"><div class="grow"><div class="t">${esc(x.p.title)}</div><div class="mut">${esc(x.label||'پرداخت')} · ${fmtDate(x.paidDate)}</div></div><span class="amt" style="color:#86efac">+${sep(x.amount)}</span></div>`);
+  rec.forEach(x=>h+=`<div class="item" onclick="showProject('${x.p.id}')"><div class="grow"><div class="t">${esc(x.p.title)}</div><div class="mut">${esc(x.label||'پرداخت')} • ${fmtDate(x.paidDate)}</div></div><span class="amt" style="color:#86efac">+${sep(x.amount)}</span></div>`);
   h+=`</div>`;
-  if(exp.length){h+=`<h2>منتظر دریافت در ${MONTHS[incKey%100-1]}</h2><div class="card" style="padding:4px 14px">`;exp.forEach(x=>h+=`<div class="item" onclick="showProject('${x.p.id}')"><div class="grow"><div class="t">${esc(x.p.title)}</div><div class="mut">${fmtDate(x.due)} · ${rel(x.due)}</div></div><span class="amt">${sep(x.amount)}</span></div>`);h+=`</div>`}
+  if(exp.length){h+=`<h2>منتظر دریافت در ${MONTHS[incKey%100-1]}</h2><div class="card" style="padding:4px 14px">`;exp.forEach(x=>h+=`<div class="item" onclick="showProject('${x.p.id}')"><div class="grow"><div class="t">${esc(x.p.title)}</div><div class="mut">${fmtDate(x.due)} • ${rel(x.due)}</div></div><span class="amt">${sep(x.amount)}</span></div>`);h+=`</div>`}
   $('v-income').innerHTML=h;
 }
 
@@ -625,7 +666,7 @@ function openSettings(){
    <div class="btns"><button class="btn ghost" onclick="exportData()">⬆️ خروجی گرفتن</button><button class="btn ghost" onclick="$('importFile').click()">⬇️ بازیابی</button></div></div>
   <div class="card"><b>نصب روی آیفون</b><div class="hint" style="margin-top:8px">تو Safari دکمه‌ی Share ← Add to Home Screen. بعدش کاملاً آفلاین کار می‌کنه.</div></div>
   <button class="btn danger" onclick="if(confirm('همه‌ی اطلاعات پاک بشه؟ این کار برگشت نداره.')){DB={projects:[],settings:{remindDays:1}};save();closeSheet()}">پاک کردن همه‌ی اطلاعات</button>
-  <div class="hint" style="text-align:center;margin-top:12px">کاتیکس استودیو · نسخه ۱</div>`);
+  <div class="hint" style="text-align:center;margin-top:12px">کاتیکس استودیو • نسخه ۱</div>`);
 }
 function exportData(){const t=isoToJ(todayIso());const file=new File([JSON.stringify(DB,null,1)],`cutx-backup-${t.jy}-${pad(t.jm)}-${pad(t.jd)}.json`,{type:'application/json'});
   if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file]}).catch(()=>{});return}
@@ -633,7 +674,7 @@ function exportData(){const t=isoToJ(todayIso());const file=new File([JSON.strin
 function importData(inp){const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.projects)throw 0;if(confirm(`${fa(d.projects.length)} پروژه بازیابی بشه؟ اطلاعات فعلی جایگزین می‌شه.`)){DB=d;DB.settings=DB.settings||{remindDays:1};save();closeSheet();toast('بازیابی شد ✅')}}catch(e){toast('فایل پشتیبان معتبر نیست')}inp.value=''};r.readAsText(f)}
 
 /* ================= boot ================= */
-(function(){const t=isoToJ(todayIso());$('hsub').textContent=`پروژه‌های محتوا · ${fa(t.jd)} ${MONTHS[t.jm-1]} ${fa(t.jy)}`})();
+(function(){const t=isoToJ(todayIso());$('hsub').textContent=`پروژه‌های محتوا • ${fa(t.jd)} ${MONTHS[t.jm-1]} ${fa(t.jy)}`})();
 render();
 setTimeout(()=>{const od=allPayments().filter(x=>!isPaid(x)&&x.due&&daysUntil(x.due)<=0&&x.status!=='received').length;if(od)toast(`⏰ ${fa(od)} پرداخت امروز یا معوقه داری`)},600);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
