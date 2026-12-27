@@ -689,7 +689,8 @@ function importData(inp){const f=inp.files[0];if(!f)return;const r=new FileReade
 (function(){const t=isoToJ(todayIso());$('hsub').textContent=`پروژه‌های محتوا • ${fa(t.jd)} ${MONTHS[t.jm-1]} ${fa(t.jy)}`})();
 render();
 setTimeout(()=>{const od=allPayments().filter(x=>!isPaid(x)&&x.due&&daysUntil(x.due)<=0&&x.status!=='received').length;if(od)toast(`⏰ ${fa(od)} پرداخت امروز یا معوقه داری`)},600);
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')r.update()})}).catch(()=>{});
+  let had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)location.reload();had=true})}
 </script>
 </body>
 </html>

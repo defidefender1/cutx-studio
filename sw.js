@@ -1,4 +1,4 @@
-const VERSION = 'cutx-studio-v6';
+const VERSION = 'cutx-studio-v7';
 const SHELL = ['./', './index.html', './manifest.json', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -18,7 +18,7 @@ self.addEventListener('fetch', e => {
   // App pages: network first (to pick up updates), fall back to cache offline
   if (url.origin === location.origin && (e.request.mode === 'navigate' || url.pathname.endsWith('.html'))) {
     e.respondWith(
-      fetch(e.request).then(r => { const copy = r.clone(); caches.open(VERSION).then(c => c.put('./index.html', copy)); return r; })
+      fetch(e.request.url, { cache: 'no-store' }).then(r => { if (!r.ok) throw 0; const copy = r.clone(); caches.open(VERSION).then(c => c.put('./index.html', copy)); return r; })
         .catch(() => caches.match('./index.html'))
     );
     return;
