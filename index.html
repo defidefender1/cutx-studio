@@ -308,10 +308,11 @@ function renderDash(){
     overdue.forEach(x=>h+=`<div class="alert bad" onclick="showProject('${x.p.id}')"><span>⏰</span><div class="grow" style="flex:1"><b>${esc(x.p.title)}</b><div class="mut">${esc(x.label||'پرداخت')} • ${rel(x.due)}</div></div><span class="amt">${sep(x.amount)}</span></div>`);
     soon.forEach(x=>h+=`<div class="alert warn" onclick="showProject('${x.p.id}')"><span>${x.method==='cheque'?'🧾':'💰'}</span><div style="flex:1"><b>${esc(x.p.title)}</b><div class="mut">${esc(x.label||'پرداخت')} • ${rel(x.due)} • ${fmtDate(x.due)}</div></div><span class="amt">${sep(x.amount)}</span></div>`);}
   const ones=DB.projects.filter(p=>p.oneOff&&p.status!=='done');
-  if(ones.length){h+=`<h2>⚡ تک‌کارها <button class="link" onclick="projPanel='oneoff';go('projects')">همه ←</button></h2>`;ones.sort((a,b)=>(priority(b)?.score||0)-(priority(a)?.score||0)).slice(0,4).forEach(p=>h+=oneCard(p))}
-  const prL=pr.filter(x=>!x.p.oneOff);
+  if(ones.length){h+=`<h2>⚡ تک‌کارها <button class="link" onclick="projPanel='oneoff';go('projects')">همه ←</button></h2>`;ones.sort((a,b)=>(priority(b)?.score||0)-(priority(a)?.score||0)).slice(0,dashAllOne?ones.length:4).forEach(p=>h+=oneCard(p));if(ones.length>4)h+=moreBtn('dashAllOne',dashAllOne,ones.length)}
+  const prL=pr.filter(x=>!x.p.oneOff).concat(DB.projects.filter(p=>!p.oneOff&&p.status!=='done'&&!priority(p)).map(p=>({p,r:null})));
   if(prL.length){h+=`<h2>📁 اولویت پروژه‌ها <span class="mut">کدوم رو اول برسونی</span></h2><div class="card" style="padding:4px 14px">`;
-    prL.slice(0,6).forEach((x,i)=>{const L=LV[x.r.lvl];h+=`<div class="prio" onclick="showProject('${x.p.id}')"><div class="rank" style="background:${L.col}22;color:${L.col}">${fa(i+1)}</div><div style="flex:1;min-width:0"><div class="row"><b class="t">${esc(x.p.title)}</b><span class="tag ${L.c}">${L.t}</span></div><div class="mut" style="margin-top:3px;line-height:1.7">${x.r.reasons.map(esc).join(' • ')}</div>${dTotal(x.p)?`<div class="bar dark" style="margin-top:7px;height:5px"><i style="width:${dDone(x.p)/dTotal(x.p)*100}%"></i></div>`:''}</div></div>`});
+    prL.slice(0,dashAll?prL.length:6).forEach((x,i)=>{const L=x.r?LV[x.r.lvl]:{col:'#888',c:STATUS[x.p.status].c,t:STATUS[x.p.status].t};h+=`<div class="prio" onclick="showProject('${x.p.id}')"><div class="rank" style="background:${L.col}22;color:${L.col}">${fa(i+1)}</div><div style="flex:1;min-width:0"><div class="row"><b class="t">${esc(x.p.title)}</b><span class="tag ${L.c}">${L.t}</span></div><div class="mut" style="margin-top:3px;line-height:1.7">${x.r?x.r.reasons.map(esc).join(' • '):esc(catOf(x.p).t)}</div>${dTotal(x.p)?`<div class="bar dark" style="margin-top:7px;height:5px"><i style="width:${dDone(x.p)/dTotal(x.p)*100}%"></i></div>`:''}</div></div>`});
+    if(prL.length>6)h+=moreBtn('dashAll',dashAll,prL.length);
     h+=`</div>`}
   if(undated.length||DB.projects.some(p=>!p.oneOff&&unschedOf(p)>0)){h+=`<h2>طلب‌های بدون تاریخ</h2><div class="card" style="padding:4px 14px">`;
     undated.forEach(x=>h+=`<div class="item" onclick="showProject('${x.p.id}')"><div class="grow"><div class="t">${esc(x.p.title)}</div><div class="mut">${esc(x.label||'پرداخت')} • هر وقت داد</div></div><span class="amt">${sep(x.amount)}</span></div>`);
@@ -324,6 +325,8 @@ function renderDash(){
   $('v-dash').innerHTML=h;
 }
 
+let dashAll=false,dashAllOne=false;
+function moreBtn(k,on,n){return`<button class="link" style="display:block;width:100%;padding:12px 0;text-align:center;font-weight:700" onclick="${k}=!${k};render()">${on?'نمایش کمتر ⌃':'نمایش همه ('+fa(n)+') ⌄'}</button>`}
 /* ================= projects ================= */
 let projFilter='all',projStatus='open',projPanel='projects';
 function renderProjects(){
