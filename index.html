@@ -452,6 +452,7 @@ function editProject(id,oneOff){
   const pre0=p?p.payments.find(isPre):null;
   F={id:p?.id||null,billing:p?.billing||'fixed',preGot:pre0?isPaid(pre0):true,preAmt:pre0?pre0.amount:0,oneOff:p?!!p.oneOff:!!oneOff,category:p?.category||'single',status:p?.status||'active',priority:p?.priority||'normal',deliverables:p?JSON.parse(JSON.stringify(p.deliverables)):[{type:oneOff?'موشن گرافیک':'ریلز جلوی دوربین',count:oneOff?1:'',done:0}]};
   const h=`<h3><span>${p?'ویرایش پروژه':'پروژه‌ی جدید'}</span><button class="x" onclick="${p?`showProject('${p.id}')`:'closeSheet()'}">✕</button></h3>
+  <label class="f" id="where-box" style="display:${F.category==='monthly'?'none':'block'}"><span>کجا ذخیره بشه؟</span><div class="seg" id="c-one" style="margin:0"><button type="button" class="${F.oneOff?'':'on'}" onclick="setOne(false)">📁 لیست پروژه‌ها</button><button type="button" class="${F.oneOff?'on':''}" onclick="setOne(true)">⚡ تک‌کارها</button></div><div class="hint" style="margin-top:6px">«تک‌کار» یعنی یه کار یکی‌دونه که جدا پولش رو می‌گیری (مثلاً یه موشن گرافیک) و تو پنل «تک‌کارها» جدا نشون داده می‌شه.</div></label>
   <label class="f"><span>نوع پروژه</span><div class="chips" id="c-cat">${Object.entries(CATS).filter(([k])=>k!=='oneoff').map(([k,v])=>`<button type="button" data-k="${k}" class="${F.category===k?'on':''}" onclick="pick('cat','${k}')">${v.t}</button>`).join('')}</div></label>
   <div class="hint" id="cat-hint" style="margin:-6px 0 12px"></div>
   <label class="f"><span>اسم پروژه</span><input class="in" id="f-title" value="${esc(p?.title||'')}" placeholder="مثلاً پیج اینستاگرام برند فلان"></label>
@@ -465,12 +466,11 @@ function editProject(id,oneOff){
   <label class="f"><span>اولویت دستی</span><div class="chips" id="c-pri">${[['low','کم'],['normal','معمولی'],['high','مهم']].map(([k,t])=>`<button type="button" data-k="${k}" class="${F.priority===k?'on':''}" onclick="pick('pri','${k}')">${t}</button>`).join('')}</div></label>
   ${p?`<label class="f"><span>وضعیت</span><div class="chips" id="c-st">${Object.entries(STATUS).map(([k,v])=>`<button type="button" data-k="${k}" class="${F.status===k?'on':''}" onclick="pick('st','${k}')">${v.t}</button>`).join('')}</div></label>`:''}
   <label class="f"><span>یادداشت</span><textarea class="in" id="f-notes" placeholder="جزئیات قرارداد، لینک بریف، شماره تماس...">${esc(p?.notes||'')}</textarea></label>
-  <div class="sw ${F.oneOff?'on':''}" id="sw-one" onclick="toggleOne()" style="display:${F.category==='monthly'?'none':'flex'}"><div style="flex:1"><b>تک‌کار</b><div class="hint">یه کار یکی‌دونه که جدا پولش رو می‌گیری (مثلاً یه موشن گرافیک). تو پنل «تک‌کارها» جدا نشون داده می‌شه.</div></div><div class="tg"></div></div>
   <button class="btn" onclick="saveProject()">${p?'ذخیره تغییرات':'ساخت پروژه'}</button>`;
   openSheet(h);renderD();renderMoneyBox(p);
 }
-function pick(group,k){const map={cat:'category',pri:'priority',st:'status'};F[map[group]]=k;document.querySelectorAll('#c-'+group+' button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));if(group==='cat'){syncD();renderMoneyBox(F.id?getP(F.id):null,true);renderD();const w=$('sw-one');if(w)w.style.display=k==='monthly'?'none':'flex'}}
-function toggleOne(){F.oneOff=!F.oneOff;$('sw-one').classList.toggle('on',F.oneOff)}
+function pick(group,k){const map={cat:'category',pri:'priority',st:'status'};F[map[group]]=k;document.querySelectorAll('#c-'+group+' button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));if(group==='cat'){syncD();renderMoneyBox(F.id?getP(F.id):null,true);renderD();const w=$('where-box');if(w)w.style.display=k==='monthly'?'none':'block'}}
+function setOne(v){F.oneOff=v;document.querySelectorAll('#c-one button').forEach((b,i)=>b.classList.toggle('on',i===(v?1:0)))}
 function renderMoneyBox(p,keep){
   const prevTotal=keep&&$('f-total')?$('f-total').value:'',prevFee=keep&&$('f-fee')?$('f-fee').value:'',prevRate=keep&&$('f-rate')?$('f-rate').value:'',prevPre=keep&&$('f-pre')?$('f-pre').value:'';
   const hints={monthly:'قرارداد ماهیانه: هر ماه مبلغ ثابت و تعداد مشخصی ویدیو. بعد از ساخت، با «ساخت برنامه پرداخت» قسط‌های ماهیانه رو بساز.',single:'تک‌پروژه: مثل کار نمایشگاه یا موزیک ویدیو؛ یه مبلغ کل داره و می‌تونه چند تا تحویلی داشته باشه. پرداخت می‌تونه تاریخ داشته باشه یا نه.',personal:'پروژه‌ی شخصی: کار خودت؛ مبلغ اختیاریه.'};
@@ -512,7 +512,10 @@ function saveProject(){
     pre.kind='prepay';pre.label='پیش‌پرداخت';pre.amount=preAmt;
     if(F.preGot){if(!isPaid(pre)){pre.status='paid';pre.paidDate=p.start&&p.start<=todayIso()?p.start:todayIso()}}else if(isPaid(pre)){pre.status='due';pre.paidDate=''}}
   else if(pre)p.payments=p.payments.filter(x=>x!==pre);
-  const isNew=!F.id;if(isNew)DB.projects.push(p);save();
+  const isNew=!F.id;if(isNew)DB.projects.push(p);
+  projPanel=p.oneOff?'oneoff':'projects';projStatus=p.status==='done'?'done':'open';if(!p.oneOff&&projFilter!=='all'&&projFilter!==p.category)projFilter='all';
+  if(VIEW!=='projects')go('projects');save();
+  if(isNew)setTimeout(()=>toast(p.oneOff?'ذخیره شد ✓ توی پنل «⚡ تک‌کارها»':'ذخیره شد ✓ توی لیست «📁 پروژه‌ها»'),350);
   if(isNew&&!p.oneOff&&!pv&&(unschedOf(p)>0||p.monthlyFee)){toast('پروژه ساخته شد ✨');planPayments(p.id)}else showProject(p.id);
 }
 
